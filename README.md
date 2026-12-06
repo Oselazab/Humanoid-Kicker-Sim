@@ -6,6 +6,8 @@
 
 [![MuJoCo](https://img.shields.io/badge/MuJoCo-4.1-blue?logo=python&logoColor=white)](mujoco/)
 [![MuJoCo Warp](https://img.shields.io/badge/MuJoCo_Warp-CUDA_GPU-76B900?logo=nvidia&logoColor=white)](docs/SIMULATION_COMPARISON.md)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Oselazab/Humanoid-Kicker-Sim/blob/main/notebooks/gpu_tuning.ipynb)
+[![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://kaggle.com/kernels/welcome?src=https://github.com/Oselazab/Humanoid-Kicker-Sim/blob/main/notebooks/gpu_tuning.ipynb)
 [![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-22314E?logo=ros&logoColor=white)](src/humanoid_kicker/)
 [![Gazebo Harmonic](https://img.shields.io/badge/Gazebo-Harmonic-F58113)](src/humanoid_kicker/)
 [![ESP32](https://img.shields.io/badge/ESP32-Arduino_Core_3.x-E7352C?logo=espressif&logoColor=white)](firmware/humanoid_kicker_esp32/)
@@ -17,6 +19,7 @@
 
 *Tuned dynamic right-foot kick in MuJoCo: 1.51 m/s ball launch, ~2.0 m roll, 63/64 stability across randomized physics perturbations.*
 
+[Course Brief & Scope](#course-brief--beyond-scope-engineering) •
 [Key Results](#key-results) •
 [Architecture](#system-architecture) •
 [Quick Start](#quick-start) •
@@ -29,9 +32,26 @@
 
 ## Overview
 
-**Humanoid Kicker** is an end-to-end mechatronics simulation and deployment stack for a **10-DOF, 1.98 kg pitch-only humanoid soccer robot** powered by 10× modified TowerPro MG996R servos (with potentiometer wiper feedback) and a 2S 18650 Li-ion pack.
+Developed for the **AI for Robotics — Final Term Project (*Autonomous Humanoid Football-Kicking Robot*)**, **Humanoid Kicker** is a full-stack mechatronics, physics-simulation, computer-vision, and embedded-control platform for a **10-DOF, 1.98 kg free-standing pitch-only humanoid soccer robot** powered by 10× modified TowerPro MG996R servos (with potentiometer wiper feedback) and a 2S 18650 Li-ion pack.
 
-Because all 10 joints pitch exclusively about the lateral (`+Y`) axis—with no hip roll—the robot cannot statically shift its center of mass onto one foot. Instead, both walking and kicking are **dynamic, timing-critical maneuvers** discovered and hardened via parallel CPU and NVIDIA GPU (`mujoco-warp`) trajectory optimization, then exported directly to **ESP32 firmware** and **ROS 2 / Gazebo Harmonic**.
+Because all 10 joints pitch exclusively about the lateral (`+Y`) axis—with no hip roll—the robot cannot statically shift its center of mass onto one foot. Instead, walking, turning, and kicking are **dynamic, timing-critical maneuvers** discovered and hardened via parallel CPU and NVIDIA GPU (`mujoco-warp`) trajectory optimization, then exported directly to **ESP32 firmware** and **ROS 2 Jazzy + Gazebo Harmonic**.
+
+---
+
+## Course Brief & Beyond-Scope Engineering
+
+The *AI for Robotics* project brief specifies a low-cost autonomous football-kicking humanoid on a **fixed base** with a 2-DOF kicking leg (forward/inverse kinematics), camera-based ball & goal detection, modular ROS 2 nodes (RViz + TF tree), and autonomous match play on a jointly built playground—plus optional bonus challenges (Gazebo simulation, wireless telemetry dashboard, and other enhancements).
+
+This repository satisfies the core specification and extends it into a **full hardware-in-the-loop bipedal robotics stack**:
+
+| Project Area | Course Brief Requirement | What This Repository Delivers |
+|---|---|---|
+| **Mechanical & Kinematics** | Torso, 2 arms (≥1 servo/arm), 2 legs (2-DOF kicking leg), **fixed base**, 2-DOF planar FK/IK | **Free-standing 10-DOF dynamic biped** (3-DOF/leg + 2-DOF/arm, no fixed base) derived from a 59-part SolidWorks assembly with calibrated inertia tensors, convex-hull collision meshes, and strict REP-103 SI specs ([`docs/ROBOT_SPECIFICATION.md`](docs/ROBOT_SPECIFICATION.md)) |
+| **ROS 2 & Simulation** | Modular ROS 2 architecture, RViz visualization, TF tree *(Bonus 7.3: Gazebo simulation)* | Full **ROS 2 Jazzy + Gazebo Harmonic** package (`gz_ros2_control`, URDF, RViz, TF, soccer field SDF, trajectory player) **plus** a high-fidelity **MuJoCo** physics pipeline as the dynamics reference |
+| **Computer Vision & Playground** | Real-time ball & goal detection (USB webcam / ESP32-CAM) for autonomous matches on a shared playground | Overhead USB webcam + ArUco localization (**<1 mm** robot, **<5 mm** ball in sim), wall-aware autonomous planner (**51/60 goals, 0 falls**), and a **shared multi-team UDP state server** (`state_server.py`) so one camera serves every team on the field ([`docs/VISION_AND_FIRMWARE.md`](docs/VISION_AND_FIRMWARE.md)) |
+| **Wireless Telemetry** | *(Bonus 7.2)* Live Wi-Fi telemetry of coordinates, joint angles, and state | **20 Hz real joint-angle telemetry (`TEL`)** from modified 4th-wire servo potentiometers via 3× 16-bit ADS1115 ADCs + **1 Hz health telemetry (`STAT`)** with battery voltage, IMU tilt, and limp/fault state over Wi-Fi UDP |
+| **GPU Motion Optimization & Verification** | *(Bonus 7.4 — Other Enhancements)* | **MuJoCo Warp (CUDA)** parallel search across **49,152+ kick** and **40,960+ walk** candidates (**35×–50×** speedup on RTX 4050, plus one-click **Colab/Kaggle cloud GPU** notebook), 64-run domain randomization (**63/64 upright**), and full CPU/GPU/Cloud benchmarks ([`docs/SIMULATION_COMPARISON.md`](docs/SIMULATION_COMPARISON.md)) |
+| **Custom Electronics & Firmware** | *(Bonus 7.4 — Other Enhancements)* | Custom 70 × 100 mm chest carrier PCB (`Humanoid_vA_BuckModules` Rev A) with split dual ≥10 A buck rails, non-loading 22 kΩ/100 kΩ wiper dividers, PCA9685 safe-boot `OE` gating, MPU-6050 fall-stop, and zero-dependency ESP32 firmware ([`docs/ELECTRONICS.md`](docs/ELECTRONICS.md)) |
 
 ### CAD & Mechanical Preview
 
@@ -120,16 +140,19 @@ python3 tools/render.py kick.mp4                       # Render video (headless:
 
 All search, refinement, and robustness scripts parallelize automatically across CPU cores (pass `-j N` to set worker count; `-j 1` for single-process deterministic debugging).
 
-### 2. GPU-Accelerated Search (`mujoco-warp`)
+### 2. GPU-Accelerated Search (`mujoco-warp`) — Local & Cloud
 
 Requires an NVIDIA GPU with CUDA 12.4+ driver and `pip install mujoco-warp` (recommended in a dedicated virtual environment):
 
 ```bash
 cd mujoco
-python tools/gpu_kick.py 2048 0 --check 64             # Benchmark 2,048 parallel kicks + CPU parity check
-python tools/gpu_search.py kick 0 -j 8                 # Global GPU kick search (49k+ candidates)
-python tools/gpu_refine.py kick kick_right.json -j 8   # Population-based robust GPU refinement
+python tools/gpu_kick.py 2048 0 --check 64                                  # Benchmark 2,048 parallel kicks + CPU parity check
+python tools/gpu_search.py kick 0 -j 8                                      # Global GPU kick search (49k+ candidates)
+python tools/gpu_refine.py kick kick_right.json --variants 64 -j 8          # Robust GPU kick tuning across 64 model variations
+python tools/gpu_refine.py gait walk.json --objective speed -j 8            # Speed- and straightness-optimized GPU walk tuning
 ```
+
+**Cloud GPU (Colab / Kaggle):** Launch [`notebooks/gpu_tuning.ipynb`](notebooks/gpu_tuning.ipynb) directly in [Google Colab](https://colab.research.google.com/github/Oselazab/Humanoid-Kicker-Sim/blob/main/notebooks/gpu_tuning.ipynb) (*Runtime → GPU*) or [Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/Oselazab/Humanoid-Kicker-Sim/blob/main/notebooks/gpu_tuning.ipynb) (*Accelerator → GPU T4 x2*, *Internet → On*) to run large-scale searches/refinements and download zipped results.
 
 Full CPU vs. Laptop GPU vs. Cloud Xeon benchmarks and findings: **[`docs/SIMULATION_COMPARISON.md`](docs/SIMULATION_COMPARISON.md)** & **[`mujoco/results/README.md`](mujoco/results/README.md)**.
 
@@ -190,6 +213,8 @@ Humanoid-Kicker-Sim/
 │   ├── results/                      # Saved GPU search & refinement outputs
 │   ├── tools/                        # MJCF generator, CPU/GPU search & refinement, robustness, exporters
 │   └── *.json                        # Tuned primitives (kick_right, walk, walk_cl, turn, nudge, settle)
+├── notebooks/
+│   └── gpu_tuning.ipynb              # One-click Colab / Kaggle cloud GPU search & refinement notebook
 ├── src/humanoid_kicker/              # ROS 2 Jazzy + Gazebo Harmonic package (URDF, meshes, launch, trajectories)
 ├── tools/dev/                        # Gazebo URDF generation utilities
 └── vision/
