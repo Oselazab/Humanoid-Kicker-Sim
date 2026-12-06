@@ -1,0 +1,5 @@
+numpy>=1.24
+opencv-contrib-python>=4.8
+# simulation only:
+mujoco>=3.1
+trimesh

@@ -1,0 +1,2 @@
+name,parent_link,mass_kg,x_m,y_m,z_m,size_x_m,size_y_m,size_z_m,note
+battery_pack,torso,0.110,0.019,-0.025,0.067,0.022,0.042,0.078,"2x 18650 (~47 g each) + holder/wires ~16 g, standing inside the chest on the right (kicking) side, on the floor above the pelvis plate; position is an estimate, update from CAD"

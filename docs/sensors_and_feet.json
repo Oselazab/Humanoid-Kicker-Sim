@@ -1,0 +1,268 @@
+{
+  "coordinate_convention": "REP-103 (+X forward, +Y robot left, +Z up), units: meters, radians",
+  "sensors": {
+    "camera_front": {
+      "status": "modeled_in_CAD",
+      "parent_link": "torso",
+      "cad_part": "Part1-1 (Part1.SLDPRT)",
+      "feature": "Front phi-9.0 mm camera lens hole centered on front outer face",
+      "xyz_in_torso_m": [
+        0.056263,
+        0.0,
+        0.219923
+      ],
+      "rpy_in_torso_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xyz_world_m": [
+        0.056263,
+        0.0,
+        0.414923
+      ],
+      "optical_axis_in_torso": [
+        1,
+        0,
+        0
+      ],
+      "camera_optical_frame_rpy_rad": [
+        -1.570796,
+        0.0,
+        -1.570796
+      ],
+      "tilt_pivot_slot": {
+        "xyz_in_torso_m": [
+          0.056263,
+          -0.00027,
+          0.190866
+        ],
+        "xyz_world_m": [
+          0.056263,
+          -0.00027,
+          0.385866
+        ],
+        "arc_radius_m": 0.01219
+      }
+    },
+    "imu_frame": {
+      "status": "virtual_recommended (no dedicated IMU CAD part modeled yet)",
+      "parent_link": "torso",
+      "cad_reference": "chest-1 inner bottom floor above Pelvis_Plate-2 (Z_world = 0.2210 m)",
+      "xyz_in_torso_m": [
+        0.01926,
+        0.0,
+        0.026
+      ],
+      "rpy_in_torso_rad": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "xyz_world_m": [
+        0.01926,
+        0.0,
+        0.221
+      ],
+      "torso_com_in_torso_m": [
+        0.017583,
+        0.0,
+        0.089018
+      ],
+      "chest_rear_pcb_mount_pattern": {
+        "note": "chest-1 vertical wall contains 4x phi-4.4 mm and 7x phi-4.1 mm electronics/shoulder mounting holes",
+        "wall_x_world_m": -0.02074
+      }
+    }
+  },
+  "feet_contact_surfaces": {
+    "left_foot_sole": {
+      "parent_link": "foot_l",
+      "cad_part": "Foot_Plate-1",
+      "sole_plane_z_in_foot_m": -0.025,
+      "sole_plane_z_world_m": 0.0,
+      "outward_normal_in_foot": [
+        0,
+        0,
+        -1
+      ],
+      "dimensions_m": {
+        "length_x": 0.105,
+        "width_y": 0.066,
+        "thickness_z": 0.003,
+        "corner_fillet_radius": 0.008
+      },
+      "measured_cad_contact_area_m2": 0.00673679,
+      "sole_center_in_foot_m": [
+        0.0145,
+        0.0,
+        -0.025
+      ],
+      "sole_center_world_m": [
+        0.0145,
+        0.051,
+        0.0
+      ],
+      "bounding_box_corners_in_foot_m": {
+        "front_left": [
+          0.067,
+          0.033,
+          -0.025
+        ],
+        "front_right": [
+          0.067,
+          -0.033,
+          -0.025
+        ],
+        "rear_left": [
+          -0.038,
+          0.033,
+          -0.025
+        ],
+        "rear_right": [
+          -0.038,
+          -0.033,
+          -0.025
+        ]
+      },
+      "bounding_box_corners_world_m": {
+        "front_left": [
+          0.067,
+          0.084,
+          0.0
+        ],
+        "front_right": [
+          0.067,
+          0.018,
+          0.0
+        ],
+        "rear_left": [
+          -0.038,
+          0.084,
+          0.0
+        ],
+        "rear_right": [
+          -0.038,
+          0.018,
+          0.0
+        ]
+      },
+      "fillet_inset_4pt_polygon_in_foot_m": [
+        [
+          0.059,
+          0.025,
+          -0.025
+        ],
+        [
+          0.059,
+          -0.025,
+          -0.025
+        ],
+        [
+          -0.03,
+          -0.025,
+          -0.025
+        ],
+        [
+          -0.03,
+          0.025,
+          -0.025
+        ]
+      ]
+    },
+    "right_foot_sole": {
+      "parent_link": "foot_r",
+      "cad_part": "Foot_Plate-2",
+      "sole_plane_z_in_foot_m": -0.025,
+      "sole_plane_z_world_m": 0.0,
+      "outward_normal_in_foot": [
+        0,
+        0,
+        -1
+      ],
+      "dimensions_m": {
+        "length_x": 0.105,
+        "width_y": 0.066,
+        "thickness_z": 0.003,
+        "corner_fillet_radius": 0.008
+      },
+      "measured_cad_contact_area_m2": 0.00673679,
+      "sole_center_in_foot_m": [
+        0.0145,
+        0.0,
+        -0.025
+      ],
+      "sole_center_world_m": [
+        0.0145,
+        -0.051,
+        0.0
+      ],
+      "bounding_box_corners_in_foot_m": {
+        "front_left": [
+          0.067,
+          0.033,
+          -0.025
+        ],
+        "front_right": [
+          0.067,
+          -0.033,
+          -0.025
+        ],
+        "rear_left": [
+          -0.038,
+          0.033,
+          -0.025
+        ],
+        "rear_right": [
+          -0.038,
+          -0.033,
+          -0.025
+        ]
+      },
+      "bounding_box_corners_world_m": {
+        "front_left": [
+          0.067,
+          -0.018,
+          0.0
+        ],
+        "front_right": [
+          0.067,
+          -0.084,
+          0.0
+        ],
+        "rear_left": [
+          -0.038,
+          -0.018,
+          0.0
+        ],
+        "rear_right": [
+          -0.038,
+          -0.084,
+          0.0
+        ]
+      },
+      "fillet_inset_4pt_polygon_in_foot_m": [
+        [
+          0.059,
+          0.025,
+          -0.025
+        ],
+        [
+          0.059,
+          -0.025,
+          -0.025
+        ],
+        [
+          -0.03,
+          -0.025,
+          -0.025
+        ],
+        [
+          -0.03,
+          0.025,
+          -0.025
+        ]
+      ]
+    }
+  }
+}

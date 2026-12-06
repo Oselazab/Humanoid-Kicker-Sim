@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <world name="kick_field">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <gravity>0 0 -9.81</gravity>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <direction>-0.3 0.3 -1</direction>
+    </light>
+
+    <model name="field">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>10 10</size></plane></geometry>
+          <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>10 10</size></plane></geometry>
+          <material><ambient>0.2 0.45 0.2 1</ambient><diffuse>0.25 0.5 0.25 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Tennis-ball-sized ball in front of the right foot (same spot as the MuJoCo scene) -->
+    <model name="ball">
+      <pose>0.115 -0.051 0.0325 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.057</mass>
+          <inertia><ixx>4.0e-5</ixx><iyy>4.0e-5</iyy><izz>4.0e-5</izz></inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><sphere><radius>0.0325</radius></sphere></geometry>
+          <surface>
+            <friction><ode><mu>0.6</mu><mu2>0.6</mu2></ode></friction>
+            <bounce><restitution_coefficient>0.5</restitution_coefficient></bounce>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.0325</radius></sphere></geometry>
+          <material><ambient>0.8 0.9 0.2 1</ambient><diffuse>0.85 0.95 0.2 1</diffuse></material>
+        </visual>
+      </link>
+      <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>false</publish_link_pose>
+        <publish_model_pose>true</publish_model_pose>
+        <use_pose_vector_msg>false</use_pose_vector_msg>
+        <update_frequency>50</update_frequency>
+      </plugin>
+    </model>
+  </world>
+</sdf>
