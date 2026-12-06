@@ -137,6 +137,18 @@ and `tools/gpu_refine.py kick|gait start.json` runs the robust tuning (model var
 kick, 6 to 12 steps for the walk) a whole population at a time. Both re-check their best on the
 CPU. Runs and findings are in `mujoco/results/README.md`; the full laptop vs GPU vs cloud comparison is in `docs/SIMULATION_COMPARISON.md`.
 
+### Bigger GPU runs on Colab or Kaggle
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Oselazab/Humanoid-Kicker-Sim/blob/main/notebooks/gpu_tuning.ipynb)
+[![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://kaggle.com/kernels/welcome?src=https://github.com/Oselazab/Humanoid-Kicker-Sim/blob/main/notebooks/gpu_tuning.ipynb)
+
+`notebooks/gpu_tuning.ipynb` clones this repo, installs MuJoCo and MuJoCo Warp, and runs
+`gpu_refine.py`, `gpu_search.py` or the GPU benchmark on a cloud GPU. Pick the run and its
+size in the options cell. Colab: Runtime → Change runtime type → GPU. Kaggle: Accelerator →
+GPU T4 x2 and Internet → on. Results are zipped for download at the end.
+Stricter scoring options: `gpu_refine.py kick ... --variants 64` (each kick on 64 model
+variations) and `gpu_refine.py gait ... --objective speed` (walk scored on m/s and drift).
+
 The servo is modelled as a position actuator: 6 N·m/rad stiffness, 0.08 N·m·s/rad
 damping, ±1.079 N·m torque limit, commands rate-limited to 7.48 rad/s,
 0.0015 kg·m² reflected rotor inertia. The stiffness and inertia are estimates.

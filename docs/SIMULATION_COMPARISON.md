@@ -137,3 +137,14 @@ python tools/robustness.py kick_right_gpu.json 64 -j 8    # 64-variation check o
 ```
 
 The GPU tools need `pip install mujoco-warp`, an NVIDIA GPU and a CUDA 12.4 or newer driver. They run on Windows and Linux. The raw outputs are in `mujoco/results/`.
+
+### On a cloud GPU (Colab or Kaggle)
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Oselazab/Humanoid-Kicker-Sim/blob/main/notebooks/gpu_tuning.ipynb)
+[![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://kaggle.com/kernels/welcome?src=https://github.com/Oselazab/Humanoid-Kicker-Sim/blob/main/notebooks/gpu_tuning.ipynb)
+
+`notebooks/gpu_tuning.ipynb` runs the same tools there. Its default run is the stricter scoring
+suggested in section 4: every kick tested on 64 model variations (`--variants 64`, seeds
+5000 to 5063, so the 64-variation check in `robustness.py` stays unseen), or the walk scored on
+speed and drift (`--objective speed`). The free T4 GPUs on Colab and Kaggle are in the same
+class as the laptop's RTX 4050; Colab's paid L4 and A100 should be faster. No runs there yet.
