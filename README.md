@@ -135,7 +135,7 @@ Use the GPU to screen candidates, then confirm the winner with `tools/kick.py` o
 `tools/gpu_search.py kick|gait` runs the random searches with tens of thousands of candidates,
 and `tools/gpu_refine.py kick|gait start.json` runs the robust tuning (model variations for the
 kick, 6 to 12 steps for the walk) a whole population at a time. Both re-check their best on the
-CPU. Runs and findings are in `mujoco/results/README.md`.
+CPU. Runs and findings are in `mujoco/results/README.md`; the full laptop vs GPU vs cloud comparison is in `docs/SIMULATION_COMPARISON.md`.
 
 The servo is modelled as a position actuator: 6 N·m/rad stiffness, 0.08 N·m·s/rad
 damping, ±1.079 N·m torque limit, commands rate-limited to 7.48 rad/s,
