@@ -132,6 +132,10 @@ batch of kick trials at each setting and checks the results match.
 `python tools/gpu_kick.py 2048 0` times a batch, and `--check 64` compares trials with the
 CPU. The GPU works in 32-bit floats, so results are close to the CPU's but not identical.
 Use the GPU to screen candidates, then confirm the winner with `tools/kick.py` on the CPU.
+`tools/gpu_search.py kick|gait` runs the random searches with tens of thousands of candidates,
+and `tools/gpu_refine.py kick|gait start.json` runs the robust tuning (model variations for the
+kick, 6 to 12 steps for the walk) a whole population at a time. Both re-check their best on the
+CPU. Runs and findings are in `mujoco/results/README.md`.
 
 The servo is modelled as a position actuator: 6 N·m/rad stiffness, 0.08 N·m·s/rad
 damping, ±1.079 N·m torque limit, commands rate-limited to 7.48 rad/s,
