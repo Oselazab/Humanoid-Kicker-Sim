@@ -127,6 +127,12 @@ how many cores (default: every logical core; `-j 1` runs in one process). The sa
 gives the same result for any N. `python3 tools/bench.py 384 0 1,8,all` times a fixed
 batch of kick trials at each setting and checks the results match.
 
+`tools/gpu_kick.py` runs the same kick trials on an NVIDIA GPU with MuJoCo Warp
+(`pip install mujoco-warp`, best in its own virtual environment), thousands at once.
+`python tools/gpu_kick.py 2048 0` times a batch, and `--check 64` compares trials with the
+CPU. The GPU works in 32-bit floats, so results are close to the CPU's but not identical.
+Use the GPU to screen candidates, then confirm the winner with `tools/kick.py` on the CPU.
+
 The servo is modelled as a position actuator: 6 N·m/rad stiffness, 0.08 N·m·s/rad
 damping, ±1.079 N·m torque limit, commands rate-limited to 7.48 rad/s,
 0.0015 kg·m² reflected rotor inertia. The stiffness and inertia are estimates.
