@@ -195,6 +195,7 @@ ros2 run humanoid_kicker play_kick                       # Replay trajectory (re
 | [`docs/SIMULATION_COMPARISON.md`](docs/SIMULATION_COMPARISON.md) | Throughput benchmarks (Laptop CPU vs. RTX 4050 GPU vs. Cloud Xeon), float32/float64 parity, and GPU tuning analysis |
 | [`docs/ELECTRONICS.md`](docs/ELECTRONICS.md) | Carrier board (`Humanoid_vA_BuckModules` Rev A) power tree, GPIO/I²C map, 22 kΩ/100 kΩ wiper divider fix, and power-up checklist |
 | [`docs/VISION_AND_FIRMWARE.md`](docs/VISION_AND_FIRMWARE.md) | ArUco field setup, multi-team UDP state server, move primitive specs, ESP32 firmware architecture, and calibration guide |
+| [`docs/SELF_COLLISION.md`](docs/SELF_COLLISION.md) | Self-collision check on the CAD geometry: per-joint clear ranges, every move replayed, and the hip servo interference fix |
 | [`mujoco/results/README.md`](mujoco/results/README.md) | Raw GPU search and robust refinement run logs |
 
 ---

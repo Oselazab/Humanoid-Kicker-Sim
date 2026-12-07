@@ -3,3 +3,6 @@ numpy>=1.24
 
 # Optional: GPU-accelerated batch simulation (NVIDIA GPU + CUDA 12.4+ driver)
 # mujoco-warp
+
+# Optional: self-collision check (tools/self_collision.py)
+# trimesh python-fcl manifold3d rtree
