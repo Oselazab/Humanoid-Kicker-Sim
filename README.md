@@ -67,6 +67,7 @@ This repository satisfies the core specification and extends it into a **full ha
 - [Walk → Kick → Celebrate Sequence (`walk_kick_celebrate.mp4`)](docs/media/walk_kick_celebrate.mp4)
 - [Closed-Loop Overhead Camera Play (`camera_play_sim.mp4`)](docs/media/camera_play_sim.mp4)
 - [Tuned Right-Foot Kick (`kick_mujoco.mp4`)](docs/media/kick_mujoco.mp4)
+- [Field Only, Ball Rolling to a Goal, No Robot (`ball_only_field.mp4`)](docs/media/ball_only_field.mp4), made by `vision/sim/ball_only_video.py`
 
 ---
 
