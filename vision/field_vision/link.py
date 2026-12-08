@@ -3,6 +3,7 @@ so Wi-Fi delays never touch the servo timing; the laptop only says which move to
 
 Protocol (text, one line per datagram):
   laptop -> robot:  "<seq> <CMD> <arg>"        e.g. "17 WALK 4"
+                    "<seq> KICK 0 <hip> <knee> <ankle>"  kick with the IK strike pose (mrad)
   robot  -> laptop: "<seq> ACK" when started, "<seq> DONE" when back in READY,
                     "<seq> ERR <why>", "TEL <ms> <q1..q10 rad>" wiper angles at 20 Hz, and
                     "STAT <ms> vbat=<V> tilt=<deg> limp=<0|1> lowbat=<0|1>" once a second.
@@ -41,14 +42,15 @@ class EspLink:
             return None
         return line
 
-    def send(self, cmd, arg=0, while_waiting=None):
+    def send(self, cmd, arg=0, while_waiting=None, extra=()):
         """Run one move and block until the robot reports DONE. while_waiting() is called
-        repeatedly meanwhile (the laptop keeps watching the camera, e.g. for a goal)."""
+        repeatedly meanwhile (the laptop keeps watching the camera, e.g. for a goal).
+        extra: more integers after the argument (the KICK strike pose in mrad)."""
         assert cmd in COMMANDS, cmd
         if cmd == "WAIT":
             time.sleep(0.3); return True
         self.seq += 1
-        msg = f"{self.seq} {cmd} {int(arg)}".encode()
+        msg = " ".join([str(self.seq), cmd, str(int(arg))] + [str(int(v)) for v in extra]).encode()
         acked, t_end = False, time.time() + self.timeout
         next_tx = 0.0
         while time.time() < t_end:

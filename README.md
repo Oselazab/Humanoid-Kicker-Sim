@@ -47,7 +47,7 @@ This repository satisfies the core specification and extends it into a **full ha
 | Project Area | Course Brief Requirement | What This Repository Delivers |
 |---|---|---|
 | **Mechanical & Kinematics** | Torso, 2 arms (≥1 servo/arm), 2 legs (2-DOF kicking leg), **fixed base**, 2-DOF planar FK/IK | **Free-standing 10-DOF dynamic biped** (3-DOF/leg + 2-DOF/arm, no fixed base) derived from a 59-part SolidWorks assembly with calibrated inertia tensors, convex-hull collision meshes, and strict REP-103 SI specs ([`docs/ROBOT_SPECIFICATION.md`](docs/ROBOT_SPECIFICATION.md)) |
-| **ROS 2 & Simulation** | Modular ROS 2 architecture, RViz visualization, TF tree *(Bonus 7.3: Gazebo simulation)* | Full **ROS 2 Jazzy + Gazebo Harmonic** package (`gz_ros2_control`, URDF, RViz, TF, soccer field SDF, trajectory player) **plus** a high-fidelity **MuJoCo** physics pipeline as the dynamics reference |
+| **ROS 2 & Simulation** | Modular ROS 2 architecture, RViz visualization, TF tree *(Bonus 7.3: Gazebo simulation)* | Modular ROS 2 nodes (`kicker_autonomy`: perception → behaviour state machine → leg IK → motion control) publishing `/ball_position`, `/goal_position` and the IK joint angles, with RViz and the TF tree ([`docs/ROS2_AUTONOMY.md`](docs/ROS2_AUTONOMY.md)), **plus** a full **ROS 2 Jazzy + Gazebo Harmonic** package (`gz_ros2_control`, URDF, RViz, TF, soccer field SDF, trajectory player) **plus** a high-fidelity **MuJoCo** physics pipeline as the dynamics reference |
 | **Computer Vision & Playground** | Real-time ball & goal detection (USB webcam / ESP32-CAM) for autonomous matches on a shared playground | Overhead USB webcam + ArUco localization (**<1 mm** robot, **<5 mm** ball in sim), wall-aware autonomous planner (**51/60 goals, 0 falls**), and a **shared multi-team UDP state server** (`state_server.py`) so one camera serves every team on the field ([`docs/VISION_AND_FIRMWARE.md`](docs/VISION_AND_FIRMWARE.md)) |
 | **Wireless Telemetry** | *(Bonus 7.2)* Live Wi-Fi telemetry of coordinates, joint angles, and state | **20 Hz real joint-angle telemetry (`TEL`)** from modified 4th-wire servo potentiometers via 3× 16-bit ADS1115 ADCs + **1 Hz health telemetry (`STAT`)** with battery voltage, IMU tilt, and limp/fault state over Wi-Fi UDP |
 | **GPU Motion Optimization & Verification** | *(Bonus 7.4 — Other Enhancements)* | **MuJoCo Warp (CUDA)** parallel search across **49,152+ kick** and **40,960+ walk** candidates (**35×–50×** speedup on RTX 4050, plus one-click **Colab/Kaggle cloud GPU** notebook), 64-run domain randomization (**63/64 upright**), and full CPU/GPU/Cloud benchmarks ([`docs/SIMULATION_COMPARISON.md`](docs/SIMULATION_COMPARISON.md)) |
@@ -186,6 +186,18 @@ ros2 run humanoid_kicker play_kick                       # Replay trajectory (re
 
 > **Note:** To replay the full `walk_kick_celebrate.json` sequence in Gazebo, pass `-p file:=$(ros2 pkg prefix humanoid_kicker)/share/humanoid_kicker/trajectories/walk_kick_celebrate.json` and place the ball near `(0.59, -0.03)` in `worlds/kick_field.sdf`. Because Gazebo's position controllers are stiffer than the MuJoCo servo model, MuJoCo remains the physics reference.
 
+### 5. ROS 2 Autonomy: Perception, Behaviour, Leg IK, Motion Control
+
+```bash
+pip install --break-system-packages opencv-contrib-python mujoco
+colcon build --symlink-install --packages-select humanoid_kicker kicker_autonomy   # from the repo root
+source install/setup.bash
+MUJOCO_GL=egl ros2 launch kicker_autonomy autonomy.launch.py                       # MuJoCo robot + camera, RViz
+ros2 launch kicker_autonomy autonomy.launch.py mode:=robot camera:=0              # real robot + overhead webcam
+```
+
+Node graph, topics (`/ball_position`, `/goal_position`, `/leg_ik/joint_angles`, ...), TF tree, the leg FK/IK and how to measure the report's results: **[`docs/ROS2_AUTONOMY.md`](docs/ROS2_AUTONOMY.md)**.
+
 ---
 
 ## Documentation
@@ -196,6 +208,7 @@ ros2 run humanoid_kicker play_kick                       # Replay trajectory (re
 | [`docs/SIMULATION_COMPARISON.md`](docs/SIMULATION_COMPARISON.md) | Throughput benchmarks (Laptop CPU vs. RTX 4050 GPU vs. Cloud Xeon), float32/float64 parity, and GPU tuning analysis |
 | [`docs/ELECTRONICS.md`](docs/ELECTRONICS.md) | Carrier board (`Humanoid_vA_BuckModules` Rev A) power tree, GPIO/I²C map, 22 kΩ/100 kΩ wiper divider fix, and power-up checklist |
 | [`docs/VISION_AND_FIRMWARE.md`](docs/VISION_AND_FIRMWARE.md) | ArUco field setup, multi-team UDP state server, move primitive specs, ESP32 firmware architecture, and calibration guide |
+| [`docs/ROS2_AUTONOMY.md`](docs/ROS2_AUTONOMY.md) | ROS 2 nodes and topics, TF tree, leg FK/IK and the IK kick strike, MuJoCo stand-in, how to measure FK/IK/vision results |
 | [`docs/SELF_COLLISION.md`](docs/SELF_COLLISION.md) | Self-collision check on the CAD geometry: per-joint clear ranges, every move replayed, and the hip servo interference fix |
 | [`mujoco/results/README.md`](mujoco/results/README.md) | Raw GPU search and robust refinement run logs |
 
@@ -218,6 +231,7 @@ Humanoid-Kicker-Sim/
 ├── notebooks/
 │   └── gpu_tuning.ipynb              # One-click Colab / Kaggle cloud GPU search & refinement notebook
 ├── src/humanoid_kicker/              # ROS 2 Jazzy + Gazebo Harmonic package (URDF, meshes, launch, trajectories)
+├── src/kicker_autonomy/              # ROS 2 nodes: perception, behaviour, leg FK/IK, motion control, MuJoCo sim
 ├── tools/dev/                        # Gazebo URDF generation utilities
 └── vision/
     ├── field_vision/                 # Overhead ArUco tracker, planner, referee, UDP link & state server

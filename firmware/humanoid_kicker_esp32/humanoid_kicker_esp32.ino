@@ -14,6 +14,12 @@
 //
 // Extra commands: STOP (freeze where you are), LIMP (servo outputs off),
 // RAW <0|1> (send raw ADS1115 counts in the telemetry, for calibration).
+//
+// KICK can carry the kicking-leg strike pose from the ROS 2 leg IK node:
+//   "<seq> KICK 0 <hip_r> <knee_r> <ankle_r>"   (milliradians)
+// The robot then plays the stored kick with the right leg's strike keyframes (the ones
+// where the right hip is furthest forward) set to those angles, clamped to the joint
+// limits and to +/-KICK_IK_MAX_DQ of the tuned pose. Plain "KICK" plays the tuned kick.
 
 #include <WiFi.h>
 #include <WiFiUdp.h>
@@ -237,6 +243,34 @@ void target(const Move* m, uint32_t tms, float* out) {
   for (int j = 0; j < N_JOINTS; j++) out[j] = (k[i].q_mrad[j] + s * (k[i + 1].q_mrad[j] - k[i].q_mrad[j])) / 1000.0f;
 }
 
+// ---------- kick with the strike pose from the leg IK ----------
+#define KICK_IK_MAX_DQ 500             // mrad, largest change from the tuned strike pose
+#define KICK_MAX_KEYS 16
+Key kickIkKeys[KICK_MAX_KEYS];
+Move kickIkMove = {"KICK", 0, 0, kickIkKeys};
+
+int16_t clampMrad(int v, int lo, int hi) { return (int16_t)(v < lo ? lo : (v > hi ? hi : v)); }
+
+// Copy of the stored kick with the right leg's strike keyframes set to (hip, knee, ankle).
+const Move* kickWithStrike(const Move* base, int hip, int knee, int ankle) {
+  if (base->n > KICK_MAX_KEYS) return base;
+  int16_t hipMin = 32767;
+  for (int i = 0; i < base->n; i++) if (base->keys[i].q_mrad[1] < hipMin) hipMin = base->keys[i].q_mrad[1];
+  const int J[3] = {1, 3, 5};                  // hip R, knee R, ankle R in the moves.h joint order
+  const int want[3] = {hip, knee, ankle};
+  for (int i = 0; i < base->n; i++) {
+    kickIkKeys[i] = base->keys[i];
+    if (base->keys[i].q_mrad[1] != hipMin) continue;
+    for (int k = 0; k < 3; k++) {
+      int j = J[k], q0 = base->keys[i].q_mrad[j];
+      int v = clampMrad(want[k], q0 - KICK_IK_MAX_DQ, q0 + KICK_IK_MAX_DQ);
+      kickIkKeys[i].q_mrad[j] = clampMrad(v, Q_MIN_MRAD[j], Q_MAX_MRAD[j]);
+    }
+  }
+  kickIkMove.n = base->n;
+  return &kickIkMove;
+}
+
 const Move* findMove(const char* cmd, int arg) {
   for (int i = 0; i < N_MOVES; i++)
     if (!strcmp(MOVES[i].cmd, cmd) && (MOVES[i].arg == arg || MOVES[i].arg == 0)) return &MOVES[i];
@@ -253,8 +287,9 @@ void handlePacket() {
   if (len <= 0) return;
   char buf[64]; len = udp.read(buf, sizeof(buf) - 1); buf[len > 0 ? len : 0] = 0;
   peerIp = udp.remoteIP(); peerPort = udp.remotePort();
-  unsigned long seq; char cmd[16] = ""; int arg = 0;
-  if (sscanf(buf, "%lu %15s %d", &seq, cmd, &arg) < 2) return;
+  unsigned long seq; char cmd[16] = ""; int arg = 0, ikHip = 0, ikKnee = 0, ikAnkle = 0;
+  int nf = sscanf(buf, "%lu %15s %d %d %d %d", &seq, cmd, &arg, &ikHip, &ikKnee, &ikAnkle);
+  if (nf < 2) return;
   char out[48];
   if (seq == lastSeq) {                         // laptop resent because our ACK got lost
     snprintf(out, sizeof(out), "%lu %s", seq, playing ? "ACK" : "DONE"); reply(out); return;
@@ -271,6 +306,7 @@ void handlePacket() {
   if (limp && !feedbackOk()) { snprintf(out, sizeof(out), "%lu ERR no_wiper_feedback", seq); reply(out); return; }
   if (limp && badWiper() >= 0) { snprintf(out, sizeof(out), "%lu ERR bad_wiper joint %d", seq, badWiper()); reply(out); return; }
   if (lowBat) { snprintf(out, sizeof(out), "%lu ERR low_battery %.2f", seq, vbatAvg); reply(out); return; }
+  if (nf == 6 && !strcmp(cmd, "KICK")) m = kickWithStrike(m, ikHip, ikKnee, ikAnkle);  // not while busy
   if (limp) goActive();
   playing = m; playStartMs = millis();
   snprintf(out, sizeof(out), "%lu ACK", seq); reply(out);

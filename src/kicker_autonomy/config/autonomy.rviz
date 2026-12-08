@@ -1,0 +1,88 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: false
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Field
+      Enabled: true
+      Topic:
+        Value: /field_markers
+      Value: true
+    - Class: rviz_default_plugins/RobotModel
+      Name: RobotModel
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+      Value: true
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Show Names: false
+      Marker Scale: 0.15
+      Value: true
+    - Class: rviz_default_plugins/PointStamped
+      Name: Ball (vision)
+      Enabled: true
+      Topic:
+        Value: /ball_position
+      Color: 255; 255; 0
+      Radius: 0.02
+      History Length: 1
+      Value: true
+    - Class: rviz_default_plugins/PointStamped
+      Name: Goal (vision)
+      Enabled: true
+      Topic:
+        Value: /goal_position
+      Color: 0; 120; 255
+      Radius: 0.04
+      History Length: 1
+      Value: true
+    - Class: rviz_default_plugins/PointStamped
+      Name: IK strike target
+      Enabled: true
+      Topic:
+        Value: /leg_ik/target
+      Color: 255; 0; 255
+      Radius: 0.012
+      History Length: 1
+      Value: true
+    - Class: rviz_default_plugins/PointStamped
+      Name: Right ankle (FK)
+      Enabled: true
+      Topic:
+        Value: /leg_fk/ankle_r
+      Color: 255; 120; 0
+      Radius: 0.01
+      History Length: 1
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Name: Camera
+      Enabled: true
+      Topic:
+        Value: /camera/image_raw
+        Reliability Policy: Best Effort
+      Value: true
+  Global Options:
+    Fixed Frame: field
+    Background Color: 40; 40; 40
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 2.6
+      Focal Point:
+        X: 1.18
+        Y: 0.57
+        Z: 0
+      Pitch: 0.75
+      Yaw: 4.2
+Window Geometry:
+  Width: 1400
+  Height: 900
