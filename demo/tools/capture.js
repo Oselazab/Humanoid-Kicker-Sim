@@ -7,7 +7,7 @@ const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const PAGE = 'file://' + path.resolve(__dirname, '../index.html').split(path.sep).join('/') + '?still=1';
 // slide: the moment that tells its story best (PDF), seconds on screen (video)
-const STILL = [3, 0, 8, 1, 2.4, 6.2, 6, 9, 13.5, 9, 2, 4, 0, 0, 5, 3], SECONDS = [9, 5, 10, 11, 9, 11, 6, 9, 18, 5, 5, 21, 5, 5, 8, 6], FPS = 15;
+const STILL = [3, 0, 5.4, 0, 1, 2.4, 3, 6.2, 6, 3, 0.9, 4, 0, 9, 13.5, 2, 0, 5, 3, 3, 8, 9], SECONDS = [9, 5, 8, 6, 11, 9, 6, 11, 6, 6, 6, 21, 5, 9, 18, 5, 5, 8, 5, 6, 10, 5], FPS = 15;
 (async () => {
   const [mode, out, a, b] = process.argv.slice(2), film = mode === 'film';
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

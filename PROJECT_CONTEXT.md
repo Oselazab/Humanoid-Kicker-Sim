@@ -4,14 +4,14 @@ State on 2026-12-24. Read this first when continuing the work. All paths are rel
 
 ## 1. Objective and scope
 
-A humanoid that finds a tennis ball with an overhead camera, walks to it and kicks it into a goal, for the *AI for Robotics* final term project. Current goal: present the project (`demo/`), then get a first real kick with the robot held on a stand.
+A humanoid that finds a tennis ball with an overhead camera, walks to it and kicks it into a goal, as the final project of *Design of Mechatronic Systems* (MEC356). Current goal: present the project (`demo/`), then get a first real kick with the robot held on a stand.
 
 ## 2. Files
 
 | Path | Content |
 |---|---|
 | `demo/` | Discussion demo (`index.html`), `PRESENTATION_GUIDE.md`, backup `slides.pdf`, scripts that make its data |
-| `README.md`, `docs/` | Overview, robot, electronics, vision and firmware, ROS 2, self-collision, simulation speed |
+| `README.md`, `docs/` | Overview, robot, design calculations (servo, supply, feedback, budget), electronics, vision and firmware, ROS 2, self-collision, simulation speed |
 | `mujoco/` | Model, tuned moves, search and test tools |
 | `vision/` | Tracker, planner, referee, Wi-Fi link, camera test in simulation |
 | `src/` | ROS 2 packages: nodes, and the Gazebo and RViz package |
@@ -34,6 +34,7 @@ A humanoid that finds a tennis ball with an overhead camera, walks to it and kic
 |---|---|
 | Kick | 1.51 m/s, 2.0 m, largest tilt 21° |
 | 64 varied kicks | 63 stay up |
+| The same with servo torque falling with speed (`mujoco/tools/sizing.py`) | 1.21 m/s, 1.6 m, 63 stay up |
 | The same with 100 / 200 / 300 g more at the chest, 130 g battery | 41 / 18 / 4 stay up |
 | 48 random move sequences | 0 falls |
 | 60 matches, seeds 0 to 59 | 48 goals, 9 out of moves, 2 falls, 1 own goal. Replaces the older 51 goals and 0 falls, which could not be reproduced |
@@ -56,11 +57,12 @@ A humanoid that finds a tennis ball with an overhead camera, walks to it and kic
 4. `humanoid_kicker_esp32` expects ten working feedback wires and its feedback values do not match these servos. Do not run it on the robot before updating `config.h`.
 5. After a fall, the ROS 2 behaviour node sends the next move, which switches the servos on again while the robot lies down.
 6. ROS 2 and Gazebo packages were never launched on a real install.
+7. **Servo model:** the simulation allows full torque at any speed. The kick and one 10-step walk stay up with a real motor curve; the matches were not repeated.
 
 ## 7. Next steps
 
 1. Finish zero, direction, limits and feedback of both legs on the stand.
-2. Add a fixed-base kick within the 17° hip range (about 1 m/s in simulation) and film it. A clip saved as `demo/media/real_robot.mp4` appears on slide 14.
+2. Add a fixed-base kick within the 17° hip range (about 1 m/s in simulation) and film it. A clip saved as `demo/media/real_robot.mp4` appears on slide 17.
 3. Turn the hip servos round, weigh the robot, tune the moves again.
 4. Hang the camera, measure its error, then try the closed loop.
 5. Launch the ROS 2 nodes on Ubuntu 24.04.

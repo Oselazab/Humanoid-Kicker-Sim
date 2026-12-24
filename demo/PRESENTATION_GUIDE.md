@@ -1,6 +1,6 @@
 # Presentation guide
 
-For the project discussion. The slides are `demo/index.html`. The full talk takes about 14 minutes; a 5-minute version is below. The script is a guide, not a text to read out: say it in your own words.
+For the project discussion in Design of Mechatronic Systems. The slides are `demo/index.html`. The full talk takes about 16 minutes; versions of 10 and 5 minutes are below. The script is a guide, not a text to read out: say it in your own words.
 
 ## 1. Before the day
 
@@ -8,8 +8,11 @@ For the project discussion. The slides are `demo/index.html`. The full talk take
 - [ ] Copy the whole folder to a USB stick as well. The page needs the files beside it, so never copy `index.html` alone.
 - [ ] Rehearse once with a clock and once on the real projector.
 - [ ] Optional: put your names in `demo/team.js`. They appear on the title slide.
-- [ ] Film the real robot, even one servo or one leg. Save the clip as `demo/media/real_robot.mp4`, or a photo as `demo/media/real_robot.jpg`. Slide 14 then shows it instead of the chart. MP4 with H.264 video plays everywhere.
-- [ ] If something new works on the real robot, update the lists on slide 14 in `demo/index.html` and its text in `demo/notes.js`.
+- [ ] Film the real robot, even one servo or one leg. Save the clip as `demo/media/real_robot.mp4`, or a photo as `demo/media/real_robot.jpg`. Slide 17 then shows it instead of the chart. MP4 with H.264 video plays everywhere.
+- [ ] If something new works on the real robot, update the lists on slide 17 in `demo/index.html` and its text in `demo/notes.js`.
+- [ ] Do the hand calculations on slides 7, 10 and 11 once on paper. They are written out in `docs/DESIGN_CALCULATIONS.md`.
+- [ ] If you have receipts, compare them with the budget on slide 19.
+- [ ] Bring the real board and one servo with its fourth wire.
 - [ ] Learn section 6. Questions usually decide more than the slides.
 
 ## 2. In the room
@@ -25,7 +28,7 @@ For the project discussion. The slides are `demo/index.html`. The full talk take
 | R | Replay the slide |
 | F | Full screen |
 | P, N | Presenter window, notes on the slide |
-| Mouse drag | Turn the 3D view; on slide 5, move the foot |
+| Mouse drag | Turn the 3D view; on slide 6, move the foot |
 | H | List of keys |
 
 A normal presentation clicker works.
@@ -34,24 +37,26 @@ A normal presentation clicker works.
 
 ## 3. Who says what
 
-Five parts, so the talk works with five to eight people. With more than five, split parts C, D and E.
+Five parts, so the talk works with five to eight people. With more than five, split parts A, B and D.
 
 | Speaker | Part | Slides | Must be able to explain |
 |---|---|---|---|
-| A | Idea and close | 1, 2, 3, 16 | The brief, our choice, what works where |
-| B | Mechanics and kinematics | 4, 5, 15 | Joints, leg formulas, the hip contact |
-| C | Kick and tests | 6, 7 | How the kick was found and tested |
-| D | Vision, planner, ROS 2 | 8, 9, 10, 11 | Markers, moves, states, nodes |
-| E | Board, firmware, real robot | 12, 13, 14 | Power, feedback, setup pages, safety |
+| A | Idea, system, cost | 1, 2, 3, 4, 19, 20 | The brief, the block diagram, why each main part was chosen |
+| B | Mechanics and servos | 5, 6, 7, 18 | Joints, leg formulas, torque by hand, the hip contact |
+| C | Kick and tests | 8, 9 | How the kick was found and tested |
+| D | Power, sensing, board, firmware | 10, 11, 12, 13, 17 | Current, battery, divider, protection |
+| E | Vision, planner, ROS 2 | 14, 15, 16 | Markers, moves, states, nodes |
+
+Slides 21 and 22 are extras for questions. Do not present them.
 
 ## 4. Script
 
-The one message to leave behind: **the robot plays by itself in simulation, the electronics run on the real robot, and we know exactly what stands between the two.**
+The one message to leave behind: **we designed the mechanics, electronics, sensing and control as one system. It plays by itself in simulation, its electronics run on the real robot, and we know what stands between the two.**
 
 ### 1. Humanoid Kicker
 *30 s, speaker A*
 
-> This is our humanoid kicker. Its job is to find a tennis ball, walk to it and kick it into the goal by itself.
+> This is our humanoid kicker, a mechatronic system built around one job: find a tennis ball, walk to it and kick it into the goal by itself.
 >
 > What moves on the screen is our real CAD model. The motion comes from a physics simulation, not from an animation.
 
@@ -64,16 +69,25 @@ The one message to leave behind: **the robot plays by itself in simulation, the 
 >
 > The right column says where each part has been shown: in simulation, or on the real robot. We keep that separate in the whole talk.
 
-### 3. One move, then look again
+### 3. Energy runs one way, information runs in a loop
 *45 s, speaker A*
 
-> One camera looks down at the field. The laptop finds the robot and the ball, picks one move and sends it over Wi-Fi.
+> This is the whole machine on one page. Yellow is energy: battery, protection, two converters, servos. White is information.
 >
-> The robot plays that move from its own memory, so a slow network cannot disturb it. Then the camera looks again. Small errors never add up.
+> There are two loops. Inside each servo, a fast loop holds the angle. Around the whole robot, the camera looks again after every move. The fourth wire tells the ESP32 the real angle, so it can stop a blocked joint.
 
-**Do:** Point at the moving dots: camera, laptop, robot.
+**Do:** Follow the moving dots with your hand: camera, laptop, ESP32, servos, body, camera.
 
-### 4. Ten servos, and none of them turns sideways
+### 4. Six design choices, each against a real alternative
+*60 s, speaker A*
+
+> Every main part was a choice between options. Pick two rows and explain them, not all six.
+>
+> For example the battery. Two lithium cells fall to 6 volts when they are empty, and a step-down converter cannot make 5.8 volts from that. Three cells never fall below 9.9 in use.
+
+**Do:** Best rows: battery and converters. The examiner can read the others.
+
+### 5. Ten servos, and none of them turns sideways
 *45 s, speaker B*
 
 > Ten servos: three in each leg and two in each arm. All of them turn forward and back only.
@@ -82,7 +96,7 @@ The one message to leave behind: **the robot plays by itself in simulation, the 
 
 **Do:** Drag to turn the robot.
 
-### 5. The foot goes where we ask: inverse kinematics on the ESP32
+### 6. The foot goes where we ask: inverse kinematics on the ESP32
 *60 s, speaker B*
 
 > We give the foot a position, and the leg formula gives the hip and knee angles. This is the two-link solution from the course.
@@ -91,63 +105,58 @@ The one message to leave behind: **the robot plays by itself in simulation, the 
 
 **Do:** Drag the yellow foot in front of the leg until it turns red.
 
-### 6. The kick is a short whip that has to land
-*60 s, speaker C*
+### 7. Standing needs a sixth of the servo. The strike needs all of it.
+*60 s, speaker B*
+
+> We checked the servo by hand first. In the crouch, on one leg, the knee carries the weight at 42 millimetres: 0.73 newton metres, two thirds of what the servo can give. Standing on both legs needs far less.
+>
+> The strike is different. It uses the full torque and nearly the full speed. A real motor cannot give both at once, so we repeated the kick with that limit. The ball leaves at 1.2 instead of 1.5 metres per second, and 63 of 64 varied kicks still stay up.
+
+**Do:** Point at the red line, then at the yellow bars.
+
+### 8. The kick is a short whip that has to land
+*45 s, speaker C*
 
 > The kick in slow motion: crouch, swing back, strike, land. From the start of the strike to the ball leaving takes about 0.15 seconds.
 >
-> The ball leaves at about 1.5 metres per second and travels 2 metres. The body tilts up to 21 degrees and still recovers.
+> The ball leaves at about 1.5 metres per second and travels 2 metres, or 1.2 with the real motor limit. The body tilts up to 21 degrees and still recovers.
 
 **Do:** Press R to replay.
 
-### 7. 63 of 64 varied kicks stay up. Extra weight breaks that quickly.
-*60 s, speaker C*
+### 9. 63 of 64 varied kicks stay up. Extra weight breaks that quickly.
+*45 s, speaker C*
 
 > One good kick proves little. We repeated it 64 times with different friction, ball position, servo strength and battery position. 63 stay up.
 >
 > Then we added weight at the chest. With 200 grams more, only 18 of 64 stay up. This is our most important result, because the finished robot is heavier than the CAD model.
 
-### 8. One camera over the field gives every position
-*45 s, speaker D*
-
-> Four printed markers in the corners tell the laptop where the field is. A marker on the chest gives position and heading. The ball is found by its colour.
->
-> In simulated pictures the typical error is 2 to 3 millimetres. We still have to measure it with the real camera.
-
-### 9. A full match, start to goal
+### 10. The supply covers a kick, but not five blocked servos
 *60 s, speaker D*
 
-> Here everything runs together: the camera picture, the tracker, the planner and the physics. Nobody steers it.
+> The current of a servo follows its torque. From the simulated torque we estimate about 5 amperes on one side in a kick. Our converters give 8.
 >
-> The robot goes behind the ball, lines up with the goal, kicks and checks the result.
+> If all five servos of one side were blocked, they would ask for 12.5. That is more than the converter and the tracks can carry, so the firmware stops a blocked joint. These currents are estimates. We still have to measure them.
 
-**Do:** Stay quiet for the kick. Then point at the list of moves.
-
-### 10. 48 of 60 matches end in a goal
+### 11. Reading a joint without moving it
 *45 s, speaker D*
 
-> We played 60 matches from random starts. 48 end in a goal.
+> Normal servos do not tell you their angle. We soldered a fourth wire to the sensor inside each servo.
 >
-> The failures are useful. Nine ran out of moves, two fell while turning and one was an own goal. In ten of the twelve, the ball was close to a side wall at some point.
+> The servo uses the same sensor to steer itself. Our first resistors would have loaded it and shifted the joint by about 10 degrees. Ten times larger resistors bring that to about 1 degree, with the same voltage range.
 
-### 11. The same code runs as six ROS 2 nodes
-*45 s, speaker D*
-
-> The same tracker, planner and leg formula are wrapped as ROS 2 nodes. Perception publishes positions, behavior chooses the move, leg_ik solves the leg, motion_control talks to the robot.
->
-> mujoco_sim can replace the robot. We tested the nodes with a small stand-in for ROS 2. The launch on a real install is still to do.
+**Do:** If you have a modified servo, show the fourth wire.
 
 ### 12. Our own board carries power, control and feedback
-*60 s, speaker E*
+*45 s, speaker D*
 
-> We designed this board for the robot. The battery comes in on the left. Each side of the body has its own servo supply, so a kick does not pull down the standing leg.
+> The supply, the control and the feedback you just saw sit on this board. We designed it for this robot.
 >
-> Every servo plug has a fourth pin. It brings back the real angle of the joint through two multiplexers on the underside.
+> The battery comes in on the left, the ESP32 is in the middle and the twelve servo plugs are on the edge. The servos stay off until the start pose is loaded.
 
 **Do:** Hold up the real board if you have it.
 
 ### 13. The robot is set up from a web page, without new uploads
-*45 s, speaker E*
+*30 s, speaker D*
 
 > We set up the robot from web pages: zero, direction and limits of every joint, then whole-leg moves.
 >
@@ -155,8 +164,33 @@ The one message to leave behind: **the robot plays by itself in simulation, the 
 
 **Do:** Good moment for the live demo, if the robot is ready.
 
-### 14. On the real robot: powered, connected and holding a pose
+### 14. One camera over the field gives every position
+*45 s, speaker E*
+
+> Four printed markers in the corners tell the laptop where the field is. A marker on the chest gives position and heading. The ball is found by its colour.
+>
+> In simulated pictures the typical error is 2 to 3 millimetres. We still have to measure it with the real camera.
+
+### 15. A full match, start to goal
 *60 s, speaker E*
+
+> Here everything runs together: the camera picture, the tracker, the planner and the physics. Nobody steers it.
+>
+> The robot goes behind the ball, lines up with the goal, kicks and checks the result.
+>
+> We played 60 matches like this from random starts. 48 end in a goal.
+
+**Do:** Stay quiet for the kick. Then point at the list of moves.
+
+### 16. The same code runs as six ROS 2 nodes
+*30 s, speaker E*
+
+> The same tracker, planner and leg formula are wrapped as ROS 2 nodes. Perception publishes positions, behavior chooses the move, leg_ik solves the leg, motion_control talks to the robot.
+>
+> mujoco_sim can replace the robot. We tested the nodes with a small stand-in for ROS 2. The launch on a real install is still to do.
+
+### 17. On the real robot: powered, connected and holding a pose
+*60 s, speaker D*
 
 > This is where the real robot is today. The board runs, all ten channels take commands and nine servos hold the standing pose.
 >
@@ -164,14 +198,23 @@ The one message to leave behind: **the robot plays by itself in simulation, the 
 
 **Do:** Update this slide if something new works. A file media/real_robot.mp4 or .jpg replaces the chart.
 
-### 15. Testing showed us three limits early
+### 18. Testing showed us three limits early
 *60 s, speaker B*
 
 > Three limits we know about. The thigh hits the hip servo at 20 degrees, but the kick needs 67. Turning the servo round solves it in CAD.
 >
 > Extra weight makes the kick unstable, so we must weigh the robot and tune again. And the goal position is fixed in the software. The camera does not detect it.
 
-### 16. Next: a first real kick on a stand
+### 19. 16,282 EGP of parts, 6,460 EGP of it already owned
+*30 s, speaker A*
+
+> The plan comes to 16,282 pounds, with 6,460 of it already owned. Mechanics and power cost more than the electronics that control them.
+>
+> The numbers are our budget, not receipts.
+
+**Do:** If you have the receipts, say the real total here.
+
+### 20. Next: a first real kick on a stand
 *45 s, speaker A*
 
 > The next step is a kick with the robot held on a stand. It fits the brief and works inside today's hip range, at about 1 metre per second in simulation.
@@ -180,11 +223,31 @@ The one message to leave behind: **the robot plays by itself in simulation, the 
 
 **Do:** Leave this slide on during the questions.
 
+### 21. Extra: one move, then look again
+*extra slide*
+
+> One camera looks down at the field. The laptop finds the robot and the ball, picks one move and sends it over Wi-Fi.
+>
+> The robot plays that move from its own memory, so a slow network cannot disturb it. Then the camera looks again. Small errors never add up.
+
+**Do:** Only if somebody asks how the pieces talk to each other. Point at the moving dots.
+
+### 22. Extra: 48 of 60 matches end in a goal
+*extra slide*
+
+> We played 60 matches from random starts. 48 end in a goal.
+>
+> The failures are useful. Nine ran out of moves, two fell while turning and one was an own goal. In ten of the twelve, the ball was close to a side wall at some point.
+
+**Do:** Only if somebody asks how often it works.
+
 ## 5. Shorter version and live demo
 
-**Five minutes:** slides 1, 3, 6, 7, 9, 12, 14, 16, about 40 seconds each. To jump, add the slide number to the address, for example `index.html#9`.
+**Ten minutes:** slides 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 15, 17, 20.
 
-**Live demo on the laptop (safe, 1 minute).** Slide 5 is live: let the examiner drag the foot. For the real simulation, prepare this terminal before the talk:
+**Five minutes:** slides 1, 3, 4, 7, 8, 12, 15, 17, about 40 seconds each. To jump, add the slide number to the address, for example `index.html#9`.
+
+**Live demo on the laptop (safe, 1 minute).** Slide 6 is live: let the examiner drag the foot. For the real simulation, prepare this terminal before the talk:
 
 ```bash
 cd mujoco
@@ -207,6 +270,43 @@ If it does not connect in 20 seconds, say "we will show this from the slide" and
 
 ## 6. Likely questions
 
+### Design
+
+**What makes this a mechatronic system?**
+The parts depend on each other. The servo limits the kick, the kick sets the current, the current sets the converters and tracks, and the feedback wire lets the software protect the servo. Slide 3 shows it.
+
+**Why the MG996R?**
+Standing on one leg, the knee needs 0.73 N·m by hand calculation. The servo gives 1.08 N·m at stall and costs 245 EGP in our plan. It is enough to stand. It has no reserve for a fast kick, which we show openly on slide 7.
+
+**What would you change with a larger budget?**
+Stronger and faster servos for hip, knee and ankle first, then a sideways hip joint. The board already keeps two free channels for it.
+
+**Is a hobby servo open or closed loop?**
+Closed inside: it compares its potentiometer with the pulse. Seen from the controller it is open, because it reports nothing. Our fourth wire closes that gap. Outside that, the camera corrects the position after each move.
+
+**Does the robot use the fourth wire to control the angle?**
+No. The servo controls the angle. We use the wire to check the start pose, find blocked joints and report the angle.
+
+**Why does the simulation reach more than the servo can give?**
+It allows full torque at any speed. A real motor loses torque with speed. With that limit in the model the kick is 1.2 m/s instead of 1.5, and 63 of 64 varied kicks stay up. A 10-step walk stays up too. We have not repeated the matches with it.
+
+**How did you size the power supply?**
+From the simulated torque. Peak is about 5 to 6 A per side, the converter gives 8 A. Five blocked servos would need 12.5 A, so the firmware has to stop a blocked joint. We have not measured the current yet.
+
+**Why 5.8 V and not 6 V?**
+It stays inside the servo's range and leaves room for the divider at the ESP32 input. The torque falls slightly, to about 1.04 N·m.
+
+**Why not connect the feedback wire straight to the ESP32?**
+The servo signal can reach about 3.65 V and the ESP32 input allows about 3.3 V. The divider scales it, and a clamp protects the input.
+
+**How long does the battery last?**
+About 30 minutes of walking by calculation, with a 1.5 Ah pack. Not tested.
+
+**Did you check the strength of the brackets?**
+Not with a stress analysis. We checked masses, joint ranges and collisions on the CAD parts.
+
+### Project
+
 **Does the real robot walk or kick?**
 Not yet. The board runs, all ten channels take commands and nine servos hold the standing pose. Walking, kicking and full play are shown in simulation.
 
@@ -214,7 +314,7 @@ Not yet. The board runs, all ten channels take commands and nine servos hold the
 We wanted a robot that can walk to the ball. The fixed-base kick is still our next step. In simulation it reaches about 1 m/s inside today's hip range.
 
 **Where is the 2-joint inverse kinematics from the brief?**
-Slide 5. Hip and knee are the two links, 85 mm each. The ankle only sets the foot angle. The formula runs on the ESP32 and in the ROS node `leg_ik`. Our signs differ from the course sheet because we measure angles from the downward vertical; a test checks both forms.
+Slide 6. Hip and knee are the two links, 85 mm each. The ankle only sets the foot angle. The formula runs on the ESP32 and in the ROS node `leg_ik`. Our signs differ from the course sheet because we measure angles from the downward vertical; a test checks both forms.
 
 **Does the camera detect the goal?**
 No. The goal position comes from the field layout, fixed by the four corner markers. The camera detects the ball, the robot and when the ball reaches the goal. Detecting the goal itself is open work.
@@ -244,13 +344,13 @@ Moves are stored on the robot, so a running move finishes. The laptop waits for 
 It is there to notice a fall and switch the servos off. The robot does not balance with it. This is not yet tested on the real robot.
 
 **Why your own circuit board?**
-Ten servos can draw several amperes each. The board gives each side of the body its own supply, and it reads the angle of each servo through an added wire. Normal servos do not report their angle.
+Ten servos can draw several amperes each. In our estimate one side peaks near 6 A. The board gives each side of the body its own supply, and it reads the angle of each servo through an added wire. Normal servos do not report their angle.
 
 **Does ROS 2 really run?**
 The nodes exist and pass an automatic test in which a small stand-in replaces ROS 2: a goal in 3 of 3 runs. We have not launched them on a real ROS 2 install yet.
 
 **What did it cost?**
-Take the total from your budget sheet and check it the day before.
+The plan is 16,282 EGP, with 6,460 EGP of it already owned. These are planned prices. If you have receipts, give the real total.
 
 **What would you do differently?**
 Weigh the robot and check the joints for contact earlier. Both limits came out of tests after the moves were tuned.
@@ -259,6 +359,7 @@ Weigh the robot and check the joints for contact earlier. Both limits came out o
 
 - Do not say "the robot scores 48 of 60". Say "in simulation, 48 of 60 matches end in a goal".
 - Do not say "it detects the goal" or "it runs on ROS 2".
+- Do not call the currents, the battery time or the torque peaks measured. They are calculated.
 - Do not quote camera accuracy without "in simulation".
 
 Where the numbers come from: `demo/tools/record.py` records them from the simulation and writes them into the slides. Run it again after any change to the moves.

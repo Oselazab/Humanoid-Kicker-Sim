@@ -34,7 +34,7 @@
 
 ## Discussion Demo
 
-[`demo/`](demo/) holds the project presentation: 16 slides around a live 3D robot, with a draggable leg IK, the kick in slow motion, a full match replay, all 60 test matches, the carrier board and the state of the real robot. Every movement is replayed from a recorded simulation or computed from the leg formulas.
+[`demo/`](demo/) holds the project presentation: 20 slides and 2 extras around a live 3D robot: the system block diagram, design choices, servo, power and feedback sizing, a draggable leg IK, the kick in slow motion, a full match replay, the carrier board, the cost and the state of the real robot. Every movement is replayed from a recorded simulation or computed from the leg formulas.
 
 1. Download the repository (*Code → Download ZIP*) and unzip it.
 2. Open `demo/index.html` in Chrome or Edge. It needs no server and no internet.
@@ -57,7 +57,7 @@ The script, timing, live-demo steps and likely questions are in **[`demo/PRESENT
 
 ## Overview
 
-Developed for the **AI for Robotics — Final Term Project (*Autonomous Humanoid Football-Kicking Robot*)**, **Humanoid Kicker** is a full-stack mechatronics, physics-simulation, computer-vision, and embedded-control platform for a **10-DOF, 1.98 kg free-standing pitch-only humanoid soccer robot** powered by 10× modified TowerPro MG996R servos (with potentiometer wiper feedback) and a 3S LiPo pack.
+Developed as the final project of **Design of Mechatronic Systems (MEC356)**, *Autonomous Humanoid Football-Kicking Robot*, **Humanoid Kicker** is a full-stack mechatronics, physics-simulation, computer-vision, and embedded-control platform for a **10-DOF, 1.98 kg free-standing pitch-only humanoid soccer robot** powered by 10× modified TowerPro MG996R servos (with potentiometer wiper feedback) and a 3S LiPo pack.
 
 Because all 10 joints pitch exclusively about the lateral (`+Y`) axis—with no hip roll—the robot cannot statically shift its center of mass onto one foot. Instead, walking, turning, and kicking are **dynamic, timing-critical maneuvers** discovered and hardened via parallel CPU and NVIDIA GPU (`mujoco-warp`) trajectory optimization, then exported directly to **ESP32 firmware** and **ROS 2 Jazzy + Gazebo Harmonic**.
 
@@ -65,7 +65,7 @@ Because all 10 joints pitch exclusively about the lateral (`+Y`) axis—with no 
 
 ## Course Brief & Beyond-Scope Engineering
 
-The *AI for Robotics* project brief specifies a low-cost autonomous football-kicking humanoid on a **fixed base** with a 2-DOF kicking leg (forward/inverse kinematics), camera-based ball & goal detection, modular ROS 2 nodes (RViz + TF tree), and autonomous match play on a jointly built playground—plus optional bonus challenges (Gazebo simulation, wireless telemetry dashboard, and other enhancements).
+The project brief specifies a low-cost autonomous football-kicking humanoid on a **fixed base** with a 2-DOF kicking leg (forward/inverse kinematics), camera-based ball & goal detection, modular ROS 2 nodes (RViz + TF tree), and autonomous match play on a jointly built playground—plus optional bonus challenges (Gazebo simulation, wireless telemetry dashboard, and other enhancements).
 
 This repository satisfies the core specification and extends it into a **full hardware-in-the-loop bipedal robotics stack**:
 
@@ -103,6 +103,7 @@ This repository satisfies the core specification and extends it into a **full ha
 | **Nominal Kick** (`kick_right.json`) | Tennis ball (65 mm, 57 g) launch & roll | **1.51 m/s**, rolls **~2.0 m** (8° off-axis); robot stays upright |
 | **Kick Robustness** (`robustness.py`) | 64 randomized perturbations (ball ±1 cm, μ 0.5–1.0, stiffness ±20%, torque −15%, battery ±1.5 cm, +0–60 g) | **63 / 64 upright** · median roll **1.94 m** |
 | **Kick with Extra Chest Mass** | +100 / +200 / +300 g, 64 kicks each | **41 / 18 / 4** upright: weigh the finished robot and retune first |
+| **Kick with a real motor curve** (`sizing.py`) | Torque falls with speed, 64 varied kicks | **1.21 m/s**, 1.6 m, **63 / 64** upright |
 | **Dynamic Walk** (`walk.json`) | 10-step forward gait (`show.py`) | **~4.8 cm/step**, **~0.16 m/s**, lateral drift **< 3 cm** |
 | **Move Chaining** (`seq_test.py`) | 48 random sequences of 8 primitives | **0 falls** (100% safe `READY`-to-`READY` transitions) |
 | **Closed-Loop Vision Play** (`sim_test.py`) | 60 randomized autonomous field episodes | **48 / 60 goals**, 2 falls, 9 out of moves, 1 own goal, ~15 moves/goal (seeds 0–59, MuJoCo 4.1.0) |
@@ -232,6 +233,7 @@ Node graph, topics (`/ball_position`, `/goal_position`, `/leg_ik/joint_angles`, 
 |---|---|
 | [`docs/ROBOT_SPECIFICATION.md`](docs/ROBOT_SPECIFICATION.md) | REP-103 frames, SolidWorks mass/inertia tables, joint limits, foot contact geometry, and hardware updates |
 | [`docs/SIMULATION_COMPARISON.md`](docs/SIMULATION_COMPARISON.md) | Throughput benchmarks (Laptop CPU vs. RTX 4050 GPU vs. Cloud Xeon), float32/float64 parity, and GPU tuning analysis |
+| [`docs/DESIGN_CALCULATIONS.md`](docs/DESIGN_CALCULATIONS.md) | Servo torque and speed, supply current, battery time, feedback divider, budget plan |
 | [`docs/ELECTRONICS.md`](docs/ELECTRONICS.md) | Carrier board (`Humanoid_vB_BuckModules` Rev B) power tree, GPIO/I²C map, 22 kΩ/100 kΩ wiper divider fix, and power-up checklist |
 | [`docs/VISION_AND_FIRMWARE.md`](docs/VISION_AND_FIRMWARE.md) | ArUco field setup, multi-team UDP state server, move primitive specs, ESP32 firmware architecture, and calibration guide |
 | [`docs/ROS2_AUTONOMY.md`](docs/ROS2_AUTONOMY.md) | ROS 2 nodes and topics, TF tree, leg FK/IK and the IK kick strike, MuJoCo stand-in, how to measure FK/IK/vision results |

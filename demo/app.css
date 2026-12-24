@@ -90,6 +90,14 @@ ol,ul{list-style:none}
 .hip{left:1210px!important;top:890px;font-size:44px;font-weight:600;width:620px}
 [data-id=next] .steps{top:280px;width:860px}.ask{top:760px;font-size:150px;font-weight:700;color:var(--ball);line-height:1}
 
+#sysSvg{left:96px;top:215px;width:1728px;height:740px}
+.choice{top:215px;font-size:29px}.choice td{padding:22px 34px 22px 0}.choice td:nth-child(1){width:17%;font-weight:400}.choice td:nth-child(2){width:26%;font-weight:600}.choice td:nth-child(3){width:23%}
+#torqueSvg{left:96px;top:255px;width:960px;height:650px}#ampSvg{left:96px;top:255px;width:1000px;height:650px}#costSvg{left:96px;top:235px;width:1060px;height:650px}
+.calc{left:1150px;top:250px;width:674px}.calc p,.calc li{font-size:31px;margin-bottom:16px}.calc h3{margin:34px 0 16px}.calc h3:first-child{margin-top:0}.calc .formula{font-size:34px;font-weight:600}
+.calc li{padding-left:34px;position:relative;margin-bottom:10px}.calc li::before{content:"";position:absolute;left:0;top:13px;width:16px;height:16px;border-radius:50%;background:var(--pitch)}
+#chainSvg{left:96px;top:195px;width:1728px;height:190px}#loadSvg{left:96px;top:415px;width:900px;height:480px}[data-id=sense] .calc{top:425px;left:1090px;width:734px}
+.bom{left:1290px!important;top:235px;width:534px}.bom td{padding:19px 0}.bom td:nth-child(1){width:auto;font-weight:400}.bom td:nth-child(2),.bom th:nth-child(2){width:120px;text-align:right;font-weight:600;padding-right:0}
+
 #labels span{position:absolute;font-size:28px;font-weight:600;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none}
 #notes,#help{position:absolute;right:80px;top:80px;width:760px;background:var(--ink);color:#fff;padding:36px 42px;font-size:28px;z-index:5}
 #notes p{margin-top:14px}#help{width:560px}

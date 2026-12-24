@@ -8,7 +8,7 @@ Open `index.html` in Chrome or Edge. Keep the folder together. The talk itself i
 | `notes.js` | Script shown in the presenter window |
 | `team.js` | Names for the title slide, empty by default |
 | `data/` | CAD meshes and recorded simulations |
-| `media/` | Pictures. A `real_robot.mp4` or `real_robot.jpg` here replaces the chart on slide 14 |
+| `media/` | Pictures. A `real_robot.mp4` or `real_robot.jpg` here replaces the chart on slide 17 |
 | `slides.pdf` | Backup slides |
 | `tools/` | Scripts that made the data, the PDF and the video |
 | `lib/`, `fonts/` | three.js (MIT) and Barlow (OFL), so no internet is needed |
@@ -26,4 +26,4 @@ python demo/tools/build_assets.py rec 55
 cp rec/overhead_55.jpg demo/media/overhead.jpg
 ```
 
-Text on the slides takes these numbers by itself. `notes.js`, the guide and the main README hold them as text: update them by hand. `tools/capture.js` makes the PDF and the video.
+Text on the slides takes these numbers by itself, except the sizing, power, feedback and cost slides. Those numbers come from [`docs/DESIGN_CALCULATIONS.md`](../docs/DESIGN_CALCULATIONS.md) and sit in `app.js` and `index.html`. `notes.js`, the guide and the main README hold them as text: update them by hand. `tools/capture.js` makes the PDF and the video.

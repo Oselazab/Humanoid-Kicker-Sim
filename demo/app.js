@@ -325,7 +325,7 @@ S.match = {
     const v = 2, k = Math.min(t % (runs.match.dur / v + 4) * v, runs.match.dur); play(runs.match, k); trails.forEach(x => x.set(k));
     let i = cmds.findIndex(c => c[0] > k); i = (i < 0 ? cmds.length : i) - 1; const l = looks.filter(x => x.t <= k + .05).pop(); only('#states', l ? STATE[l.state] : -1);
     if (this.i !== i) { this.i = i; $('#cmdLog').replaceChildren(...cmds.slice(Math.max(0, i - 4), i + 1).map(c => { const e = document.createElement('li'); e.textContent = say(c); return e; })); }
-    $('#matchRate').textContent = `played at ${v} times real speed`; light(1.18, .55, 0, 1.6); const a = -1.42 + t * .012, p = robot_(runs.match, k);
+    $('#matchRate').textContent = `Played at ${v} times real speed`; light(1.18, .55, 0, 1.6); const a = -1.42 + t * .012, p = robot_(runs.match, k);
     look([1.2 + 2.95 * Math.cos(a), .5 + 2.95 * Math.sin(a), 1.75], [mix(1.18, p.x, .1), .5, .06], 33.5, 235, 10, 5, dt);
   },
 };
@@ -343,7 +343,7 @@ S.match = {
 }
 S.many = { tick(t) { S.cells.forEach((g, i) => { g.style.opacity = t > .25 + i * .045 ? 1 : 0; }); } };
 
-/* 11: ROS 2 graph */
+/* ROS 2 graph */
 {
   const s = $('#rosSvg'), N = { cam: [0, 60, 'Webcam', 'or simulated camera', 1], per: [395, 60, 'perception', 'finds robot and ball'], beh: [880, 60, 'behavior', 'chooses the move'], ik: [880, 470, 'leg_ik', 'leg angles for the strike'], mot: [1355, 60, 'motion_control', 'talks to the ESP32'], sim: [1355, 470, 'mujoco_sim', 'replaces robot and camera'], viz: [395, 470, 'field_viz', 'draws the field for RViz'] }, w = 373, h = 150;
   const E = [['M260 135H395', ''], ['M768 110H880', ''], ['M1253 110H1355', '/robot_command'], ['M1355 165H1253', '/move_status'], ['M1000 210V470', '/kick_target'], ['M1130 470V210', '/leg_ik/joint_angles'], ['M580 210V470', '']];
@@ -355,12 +355,12 @@ S.many = { tick(t) { S.cells.forEach((g, i) => { g.style.opacity = t > .25 + i *
 }
 S.ros = { tick(t) { const order = [0, 1, 4, 5, 2, 3], u = t % (order.length * .9), j = Math.floor(u / .9); S.ed.forEach((e, i) => { const on = order[j] === i || (i === 6 && j === 1), k = ease((u % .9) / .75); e.dot.style.opacity = on ? 1 : 0; if (on) { const p = e.p.getPointAtLength(e.len * k); e.dot.setAttribute('cx', p.x); e.dot.setAttribute('cy', p.y); } }); } };
 
-/* 12: board. Boxes in percent of the picture */
+/* board. Boxes in percent of the picture */
 const SPOT = [[0, 0, 32, 28.5], [0, 28, 24, 72], [36, 35, 20, 48], [62, 28, 14, 33], [31, 4.5, 68, 82], [61.5, 65, 5, 21]];
 S.board = { tick(t) { const n = 7, i = Math.floor(t / 3) % n, back = i === 6, s = $('#spot').style; only('#boardSteps', i); $('#boardFlip').classList.toggle('back', back); s.opacity = back ? 0 : 1; const b = SPOT[Math.min(i, 5)]; s.left = b[0] + '%'; s.top = b[1] + '%'; s.width = b[2] + '%'; s.height = b[3] + '%'; } };
 S.firmware = {};
 
-/* 14: measured feedback of one servo; a clip or photo of the robot replaces the chart when there is one */
+/* measured feedback of one servo; a clip or photo of the robot replaces the chart when there is one */
 {
   const s = $('#wiperSvg'), D = [[0, 2115], [45, 1890], [90, 1540], [135, 1190], [180, 818]], X = a => 120 + a / 180 * 690, Y = v => 520 - (v - 600) / 1700 * 440;
   add(s, 'text', { x: 0, y: 30, 'font-size': 32, 'font-weight': 600, fill: INK }, 'The added wire reports the real servo angle');
@@ -386,6 +386,58 @@ S.next = {
   gl: true, init() { show({ ball: true }); },
   tick(t, dt) { const r = runs.show, k = 5.6 + t % (r.dur - 5.6 + 1.5), p = robot_(r, k); play(r, k); light(p.x, p.y, .2); look([p.x + 1.3, p.y - .95, .5], [p.x, p.y, .19], 25, 430, 20, 6, dt); },
 };
+
+/* block diagram: information white, energy yellow, motion dashed */
+{
+  const s = $('#sysSvg'), w = 373, tx = (x, y, t, o = {}) => add(s, 'text', { x, y, fill: '#fff', 'font-size': 26, ...o }, t);
+  const B = [[0, 40, 'Camera', 'sees the whole field'], [445, 40, 'Laptop', 'finds ball, picks a move'], [900, 40, 'ESP32', 'plays the move'], [1355, 40, 'Servo driver', '12 pulse outputs'],
+    [0, 315, 'Body and ball', '10 joints, 1.98 kg'], [1355, 315, '10 servos', 'own position control'], [900, 270, 'Angle feedback', 'fourth wire of each servo'],
+    [0, 590, 'Battery', '3-cell LiPo, 11.1 V'], [445, 590, 'Protection', 'fuse, reversed plug'], [900, 590, 'Two converters', '5.8 V, left and right side']];
+  const E = [['M373 110H445', 0], ['M818 110H900', 0], ['M1273 110H1355', 0], ['M1541 180V315', 0], ['M1355 335H1273', 0], ['M1086 270V180', 0], ['M1355 432H373', 2], ['M186 315V180', 0], ['M373 660H445', 1], ['M818 660H900', 1], ['M1273 660H1541V455', 1]];
+  S.sys = E.map(([d, k]) => {
+    const col = k === 1 ? YEL : '#fff', p = add(s, 'path', { d, fill: 'none', stroke: col, 'stroke-width': k === 1 ? 8 : 4, 'stroke-dasharray': k === 2 ? '14 10' : 'none' }), len = p.getTotalLength(), e = p.getPointAtLength(len), f = p.getPointAtLength(len - 20), nx = (e.y - f.y) / 20 * 12, ny = (e.x - f.x) / 20 * 12;
+    add(s, 'path', { d: `M${e.x} ${e.y}L${f.x + nx} ${f.y - ny}L${f.x - nx} ${f.y + ny}Z`, fill: col });
+    return { p, len, dot: add(s, 'circle', { r: 11, fill: k === 1 ? '#fff' : YEL }) };
+  });
+  B.forEach(([x, y, a, b]) => { add(s, 'rect', { x, y, width: w, height: 140, fill: '#f4f6f1' }); tx(x + 22, y + 62, a, { 'font-size': 38, 'font-weight': 600, fill: INK }); tx(x + 22, y + 106, b, { fill: MUTE, 'font-size': 25 }); });
+  tx(859, 22, 'Wi-Fi: one move', { 'text-anchor': 'middle' }); tx(1523, 255, 'pulses', { 'text-anchor': 'end' }); tx(1104, 233, 'real angle'); tx(204, 255, 'picture'); tx(640, 416, 'torque and motion', { 'text-anchor': 'middle' }); tx(1523, 530, '5.8 V', { 'text-anchor': 'end' });
+}
+S.system = { tick(t) { const order = [0, 1, 2, 3, 6, 7], u = t % 7.2, j = Math.floor(u / 1.2), k = ease((u % 1.2) / 1.05); S.sys.forEach((e, i) => { const power = i > 7, on = power || order[j] === i || (j === 4 && (i === 4 || i === 5)); e.dot.style.opacity = on ? 1 : 0; if (on) { const p = e.p.getPointAtLength(e.len * (power ? (t * .7 + i * .3) % 1 : k)); e.dot.setAttribute('cx', p.x); e.dot.setAttribute('cy', p.y); } }); } };
+S.choices = {};
+
+/* bars that grow in; numbers from mujoco/tools/sizing.py */
+const grow = (bars, t) => bars.forEach(({ r, v, y0, h }, i) => { const k = ease((t - .15 - i * .1) / .6); r.setAttribute('height', h * k); r.setAttribute('y', y0 - h * k); v.setAttribute('y', y0 - h * k + (h > 90 ? 40 : -10)); v.style.opacity = k; });
+{
+  const s = $('#torqueSvg'), Y0 = 560, K = 420, use = [['Standing', '#9db3a5'], ['Walking', GREEN], ['Kicking', YEL]], D = [['Hip', .13, .93, 1.08], ['Knee', .17, 1.08, 1.01], ['Ankle', .19, 1.08, .94]];
+  use.forEach(([n, c], i) => { add(s, 'rect', { x: i * 210, y: 6, width: 28, height: 28, fill: c, stroke: INK, 'stroke-width': 2 }); add(s, 'text', { x: 40 + i * 210, y: 30, 'font-size': 28, fill: INK }, n); });
+  S.torque = D.flatMap(([n, ...v], g) => { const x = 20 + g * 315; add(s, 'text', { x: x + 135, y: 608, 'font-size': 34, 'font-weight': 600, fill: INK, 'text-anchor': 'middle' }, n); return v.map((a, i) => ({ y0: Y0, h: a * K, r: add(s, 'rect', { x: x + i * 92, width: 86, fill: use[i][1], stroke: INK, 'stroke-width': 2 }), v: add(s, 'text', { x: x + i * 92 + 43, 'font-size': 30, 'font-weight': 600, fill: i === 1 ? '#fff' : INK, 'text-anchor': 'middle' }, a.toFixed(2)) })); });
+  add(s, 'line', { x1: 0, x2: 960, y1: Y0, y2: Y0, stroke: INK, 'stroke-width': 3 }); add(s, 'text', { x: 0, y: 645, 'font-size': 26, fill: MUTE }, 'Peak torque, N·m'); add(s, 'text', { x: 960, y: 645, 'font-size': 26, fill: RED, 'font-weight': 600, 'text-anchor': 'end' }, 'Red line: stall torque, 1.08 N·m'); add(s, 'line', { x1: 0, x2: 960, y1: Y0 - 1.079 * K, y2: Y0 - 1.079 * K, stroke: RED, 'stroke-width': 4, 'stroke-dasharray': '12 8' });
+}
+S.sizing = { tick(t) { grow(S.torque, t); } };
+{
+  const s = $('#ampSvg'), Y0 = 560, K = 40, D = [['Standing', 1.1], ['Kick, peak', 5.0], ['Walk, peak', 5.6], ['5 servos', 12.5]];
+  S.amps = D.map(([n, a], i) => { const x = 40 + i * 190; add(s, 'text', { x: x + 70, y: 602, 'font-size': 28, 'font-weight': 600, fill: INK, 'text-anchor': 'middle' }, n); return { y0: Y0, h: a * K, r: add(s, 'rect', { x, width: 140, fill: i === 3 ? RED : GREEN }), v: add(s, 'text', { x: x + 70, 'font-size': 38, 'font-weight': 600, fill: i ? '#fff' : INK, 'text-anchor': 'middle' }, a.toFixed(1)) }; });
+  add(s, 'text', { x: 680, y: 636, 'font-size': 28, 'font-weight': 600, fill: INK, 'text-anchor': 'middle' }, 'blocked'); add(s, 'line', { x1: 0, x2: 1000, y1: Y0, y2: Y0, stroke: INK, 'stroke-width': 3 }); add(s, 'text', { x: 0, y: 28, 'font-size': 28, fill: MUTE }, 'Current of one body side, A');
+  [[8, 'Converter 8 A'], [6, 'Bare track 6 A']].forEach(([a, n]) => { add(s, 'line', { x1: 0, x2: 790, y1: Y0 - a * K, y2: Y0 - a * K, stroke: INK, 'stroke-width': 3, 'stroke-dasharray': '12 8' }); add(s, 'text', { x: 804, y: Y0 - a * K + 9, 'font-size': 27, 'font-weight': 600, fill: INK }, n); });
+}
+S.power = { tick(t) { grow(S.amps, t); } };
+{
+  const s = $('#chainSvg'), D = [['Servo wire', '0.4 to 3.65 V'], ['Divider', '22 kΩ and 100 kΩ, × 0.82'], ['Filter and clamp', '88 Hz, never above 3.6 V'], ['Multiplexer', '6 joints on one input'], ['ESP32 ADC', '12 inputs in 6 ms']], w = 300, gap = 57;
+  S.chain = D.map(([a, b], i) => { const x = i * (w + gap); if (i) { add(s, 'line', { x1: x - gap, x2: x - 14, y1: 85, y2: 85, stroke: INK, 'stroke-width': 4 }); add(s, 'path', { d: `M${x} 85L${x - 18} 74V96Z`, fill: INK }); } const r = add(s, 'rect', { x: x + 2, y: 15, width: w - 4, height: 140, fill: '#fff', stroke: INK, 'stroke-width': 3 }); add(s, 'text', { x: x + 18, y: 76, 'font-size': 36, 'font-weight': 600, fill: INK }, a); add(s, 'text', { x: x + 18, y: 122, 'font-size': 23, fill: MUTE }, b); return r; });
+  // error of a loaded potentiometer, in degrees: V = 1.75 V at 90 degrees on a 5 V supply, 15.63 mV per degree, 5 kOhm
+  const g = $('#loadSvg'), X = a => 70 + a / 180 * 800, Y = e => 410 - e / 20 * 340, err = (a, load) => { const v = 1.75 + .01563 * (a - 90), x = v / 5, src = 5 * x * (1 - x); return v * src / (src + load) / .01563; }, P = load => Array.from({ length: 61 }, (_, i) => `${X(i * 3)},${Y(err(i * 3, load)).toFixed(1)}`).join(' ');
+  [0, 5, 10, 15, 20].forEach(e => { add(g, 'line', { x1: 70, x2: 870, y1: Y(e), y2: Y(e), stroke: e ? '#cfd8d0' : INK, 'stroke-width': e ? 2 : 3 }); add(g, 'text', { x: 58, y: Y(e) + 9, 'font-size': 26, fill: MUTE, 'text-anchor': 'end' }, e + '°'); });
+  [0, 90, 180].forEach(a => add(g, 'text', { x: X(a), y: 446, 'font-size': 26, fill: MUTE, 'text-anchor': 'middle' }, a + '°')); add(g, 'text', { x: 470, y: 476, 'font-size': 26, fill: MUTE, 'text-anchor': 'middle' }, 'Servo angle'); add(g, 'text', { x: 0, y: 28, 'font-size': 28, fill: MUTE }, 'Angle error from the load');
+  add(g, 'polyline', { points: P(12.2), fill: 'none', stroke: RED, 'stroke-width': 6 }); add(g, 'polyline', { points: P(122), fill: 'none', stroke: GREEN, 'stroke-width': 6 });
+  add(g, 'text', { x: X(74), y: Y(err(90, 12.2)) - 44, 'font-size': 28, 'font-weight': 600, fill: RED, 'text-anchor': 'end' }, 'First design, 2.2 and 10 kΩ'); add(g, 'text', { x: X(96), y: Y(1) - 26, 'font-size': 28, 'font-weight': 600, fill: GREEN }, 'Fitted, 22 and 100 kΩ');
+}
+S.sense = { tick(t) { S.chain.forEach((r, i) => r.setAttribute('fill', Math.floor(t / .7) % 7 === i ? YEL : '#fff')); } };
+{
+  const s = $('#costSvg'), D = [['Power and board', 3780, 1580], ['Mechanics', 3700, 3700], ['Servos and brackets', 3345, 2120], ['Camera and field', 2350, 650], ['Wiring and reserve', 1750, 1750], ['Control and sensors', 1357, 22]], K = 590 / 3780;
+  [['To buy', GREEN], ['Owned', '#b9cabf']].forEach(([n, c], i) => { add(s, 'rect', { x: 330 + i * 170, y: 6, width: 28, height: 28, fill: c }); add(s, 'text', { x: 370 + i * 170, y: 30, 'font-size': 28, fill: INK }, n); });
+  S.costs = D.map(([n, all, buy], i) => { const y = 70 + i * 98; add(s, 'text', { x: 310, y: y + 46, 'font-size': 31, 'font-weight': 600, fill: INK, 'text-anchor': 'end' }, n); return { all: all * K, buy: buy * K, o: add(s, 'rect', { x: 330, y, height: 66, fill: '#b9cabf' }), b: add(s, 'rect', { x: 330, y, height: 66, fill: GREEN }), v: add(s, 'text', { x: 330 + all * K + 16, y: y + 46, 'font-size': 32, 'font-weight': 600, fill: INK }, all.toLocaleString('en')) }; });
+}
+S.cost = { tick(t) { S.costs.forEach((c, i) => { const k = ease((t - .1 - i * .1) / .7); c.o.setAttribute('width', c.all * k); c.b.setAttribute('width', c.buy * k); c.v.style.opacity = k; }); } };
 
 /* ---------- running the show ---------- */
 const slides = $$('.slide'), ids = slides.map(s => s.dataset.id), N = window.NOTES || {};

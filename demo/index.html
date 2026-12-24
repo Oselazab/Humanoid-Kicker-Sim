@@ -14,7 +14,7 @@
   <section class="slide green" data-id="title">
     <h1>Humanoid<br>Kicker</h1>
     <p class="lead w7">A ten-servo humanoid that finds a ball, walks to it and kicks it at the goal.</p>
-    <p class="team" id="team">AI for Robotics, final term project</p>
+    <p class="team" id="team">Design of Mechatronic Systems, final project</p>
     <p class="src">3D view: the robot's CAD parts, moved by a recorded physics simulation</p>
   </section>
 
@@ -32,17 +32,26 @@
     </table>
   </section>
 
-  <section class="slide green" data-id="loop">
-    <h2 class="w8">One move, then look again</h2>
-    <ol class="steps" id="loopSteps">
-      <li>The camera sees the whole field</li>
-      <li>The laptop finds the robot and the ball</li>
-      <li>The planner picks one move</li>
-      <li>Wi-Fi carries the move to the robot</li>
-      <li>The ESP32 plays it on the servos</li>
-    </ol>
-    <p class="note w6" id="loopCmd"></p>
-    <p class="src">Simulated match, laptop drawn for illustration</p>
+  <section class="slide green" data-id="system">
+    <h2>Energy runs one way, information runs in a loop</h2>
+    <svg id="sysSvg" viewBox="0 0 1728 740" role="img" aria-label="Block diagram: camera, laptop, ESP32, servos, body and power supply"></svg>
+    <p class="src">White: information. Yellow: electrical energy. Dashed: motion</p>
+  </section>
+
+  <section class="slide paper" data-id="choices">
+    <h2>Six design choices, each against a real alternative</h2>
+    <table class="task choice">
+      <thead><tr><th>Need</th><th>We chose</th><th>Instead of</th><th>Because</th></tr></thead>
+      <tbody>
+        <tr><td>See ball and robot</td><td>Camera over the field</td><td>Camera on the robot</td><td>It sees the whole field and does not shake</td></tr>
+        <tr><td>Play a move</td><td>Moves stored on the ESP32</td><td>Angles streamed over Wi-Fi</td><td>A slow network cannot disturb a kick</td></tr>
+        <tr><td>Supply the servos</td><td>One converter per body side</td><td>One shared converter</td><td>The kick does not pull down the standing leg</td></tr>
+        <tr><td>Store energy</td><td>3-cell LiPo, 9.9 to 12.6 V</td><td>2 Li-ion cells, 6 to 8.4 V</td><td>It can make 5.8 V until it is empty</td></tr>
+        <tr><td>Read the joints</td><td>2 multiplexers, 22 EGP</td><td>3 ADC modules</td><td>The modules were not sold at our supplier</td></tr>
+        <tr><td>Find the ball</td><td>Colour: 39 of 40 pictures</td><td>YOLO network: 0 of 40</td><td>The network was trained on phone photos</td></tr>
+      </tbody>
+    </table>
+    <p class="src">Ball test on simulated camera pictures. Multiplexer price from our budget plan</p>
   </section>
 
   <section class="slide paper" data-id="body">
@@ -68,6 +77,19 @@
     <p class="src">Drag the foot. On a simulated board, 2,200 poses came back within 0.05 mm</p>
   </section>
 
+  <section class="slide paper" data-id="sizing">
+    <h2>Standing needs a sixth of the servo. The strike needs all of it.</h2>
+    <svg id="torqueSvg" viewBox="0 0 960 650" role="img" aria-label="Peak torque of hip, knee and ankle against the servo's stall torque"></svg>
+    <div class="calc">
+      <h3>Knee check by hand, on one leg</h3>
+      <p class="formula">1.78 kg × 9.81 × 0.042 m = 0.73 N·m</p>
+      <p>That is 68 % of the MG996R stall torque, 1.08 N·m.</p>
+      <h3>What a real motor changes</h3>
+      <p>A motor loses torque as it speeds up. With that in the model, the kick drops from <span data-v="kickSpeed"></span> to <b>1.2 m/s</b> and still stays up in <b>63 of 64</b> runs.</p>
+    </div>
+    <p class="src">MuJoCo simulation, 20 ms mean of the servo torque. Torque and speed from the servo data sheet at 6 V</p>
+  </section>
+
   <section class="slide green" data-id="kick">
     <h2 class="w8">The kick is a short whip that has to land</h2>
     <ol class="steps plain" id="kickPhases">
@@ -89,39 +111,35 @@
     <p class="src">MuJoCo simulation. Friction, ball position, servo strength and battery position vary in each run</p>
   </section>
 
-  <section class="slide paper" data-id="vision">
-    <h2>One camera over the field gives every position</h2>
-    <div id="camView"><img src="media/overhead.jpg" alt="Simulated view from the overhead camera"><svg id="camSvg" viewBox="0 0 1920 1080"></svg></div>
-    <ol class="steps" id="camSteps">
-      <li>Four corner markers turn pixels into metres</li>
-      <li>The chest marker gives the robot's position and heading</li>
-      <li>Colour gives the ball</li>
-    </ol>
-    <dl class="facts small" id="camErr">
-      <div><dt><span data-v="ballErr"></span> mm</dt><dd>typical ball error</dd></div>
-      <div><dt><span data-v="robotErr"></span> mm</dt><dd>typical robot error</dd></div>
-    </dl>
-    <p class="src">Simulated camera picture, 1920 × 1080. Median error over <span data-v="looks"></span> pictures. Not yet measured with the real camera</p>
+  <section class="slide paper" data-id="power">
+    <h2>The supply covers a kick, but not five blocked servos</h2>
+    <svg id="ampSvg" viewBox="0 0 1000 650" role="img" aria-label="Estimated current of one body side against the limits"></svg>
+    <div class="calc">
+      <h3>How we handle it</h3>
+      <ul>
+        <li>One converter for each side of the body</li>
+        <li>Copper wire to add along the bare tracks</li>
+        <li>A stop when a joint is blocked</li>
+        <li>Servos off below 9 V</li>
+      </ul>
+      <h3>Battery check</h3>
+      <p class="formula">3.9 A × 5.8 V ÷ 0.85 = 26 W</p>
+      <p>That is 2.4 A from 11.1 V. A 1.5 Ah pack lasts about 30 minutes of walking.</p>
+    </div>
+    <p class="src">Estimate, not measured: simulated torque, 2.5 A per servo at stall, 85 % converter efficiency, 80 % of the battery used</p>
   </section>
 
-  <section class="slide green" data-id="match">
-    <h2 class="w6">A full match, start to goal</h2>
-    <ul class="chips" id="states"><li>Approach</li><li>Align</li><li>Kick</li><li>Celebrate</li></ul>
-    <ol class="log" id="cmdLog"></ol>
-    <p class="src">MuJoCo simulation with the real planner and tracker code, <span id="matchRate"></span></p>
-  </section>
-
-  <section class="slide paper" data-id="many">
-    <h2><span data-v="goals"></span> of <span data-v="matches"></span> matches end in a goal</h2>
-    <svg id="gridSvg" viewBox="0 0 1728 650" role="img" aria-label="Robot and ball paths of every match"></svg>
-    <p class="legend" id="gridLegend"></p>
-    <p class="src">MuJoCo simulation, random start each time. White: robot path. Yellow: ball path. A match ends after 40 moves</p>
-  </section>
-
-  <section class="slide green" data-id="ros">
-    <h2>The same code runs as six ROS 2 nodes</h2>
-    <svg id="rosSvg" viewBox="0 0 1728 700" role="img" aria-label="ROS 2 nodes and topics"></svg>
-    <p class="src">Goals in 3 of 3 test runs with a stand-in for ROS 2. Not yet launched on a real ROS 2 install</p>
+  <section class="slide paper" data-id="sense">
+    <h2>Reading a joint without moving it</h2>
+    <svg id="chainSvg" viewBox="0 0 1728 190" role="img" aria-label="Signal chain from the servo to the ESP32"></svg>
+    <svg id="loadSvg" viewBox="0 0 900 480" role="img" aria-label="Angle error caused by the measuring circuit"></svg>
+    <div class="calc">
+      <p>The servo steers itself with the same signal we read. A heavy load on that wire bends the reading and moves the joint.</p>
+      <p>Resistors ten times larger keep the same ratio and cut the error from about 10° to 1°.</p>
+      <p class="formula">f = 1 / (2π × 18 kΩ × 100 nF) = 88 Hz</p>
+      <p>The filter is well above the 20 readings per second we send.</p>
+    </div>
+    <p class="src">Calculated for a 5 kΩ servo potentiometer and our bench measurement of 15.6 mV per degree</p>
   </section>
 
   <section class="slide paper" data-id="board">
@@ -153,6 +171,34 @@
       </ul>
     </div>
     <p class="src">Pages from the robot's own firmware, here connected to a simulated board</p>
+  </section>
+
+  <section class="slide paper" data-id="vision">
+    <h2>One camera over the field gives every position</h2>
+    <div id="camView"><img src="media/overhead.jpg" alt="Simulated view from the overhead camera"><svg id="camSvg" viewBox="0 0 1920 1080"></svg></div>
+    <ol class="steps" id="camSteps">
+      <li>Four corner markers turn pixels into metres</li>
+      <li>The chest marker gives the robot's position and heading</li>
+      <li>Colour gives the ball</li>
+    </ol>
+    <dl class="facts small" id="camErr">
+      <div><dt><span data-v="ballErr"></span> mm</dt><dd>typical ball error</dd></div>
+      <div><dt><span data-v="robotErr"></span> mm</dt><dd>typical robot error</dd></div>
+    </dl>
+    <p class="src">Simulated camera picture, 1920 × 1080. Median error over <span data-v="looks"></span> pictures. Not yet measured with the real camera</p>
+  </section>
+
+  <section class="slide green" data-id="match">
+    <h2 class="w6">A full match, start to goal</h2>
+    <ul class="chips" id="states"><li>Approach</li><li>Align</li><li>Kick</li><li>Celebrate</li></ul>
+    <ol class="log" id="cmdLog"></ol>
+    <p class="src">MuJoCo simulation with the real planner and tracker code. <span data-v="goals"></span> of <span data-v="matches"></span> matches end in a goal. <span id="matchRate"></span></p>
+  </section>
+
+  <section class="slide green" data-id="ros">
+    <h2>The same code runs as six ROS 2 nodes</h2>
+    <svg id="rosSvg" viewBox="0 0 1728 700" role="img" aria-label="ROS 2 nodes and topics"></svg>
+    <p class="src">Goals in 3 of 3 test runs with a stand-in for ROS 2. Not yet launched on a real ROS 2 install</p>
   </section>
 
   <section class="slide paper" data-id="real">
@@ -187,6 +233,23 @@
     <p class="src">Collision check on the CAD parts. Mass test in MuJoCo, extra weight assumed at the chest</p>
   </section>
 
+  <section class="slide paper" data-id="cost">
+    <h2>16,282 EGP of parts, 6,460 EGP of it already owned</h2>
+    <svg id="costSvg" viewBox="0 0 1060 650" role="img" aria-label="Cost by group, owned and to buy"></svg>
+    <table class="task bom">
+      <thead><tr><th>Largest items</th><th>EGP</th></tr></thead>
+      <tbody>
+        <tr><td>11 servos, one is a spare</td><td>2,695</td></tr>
+        <tr><td>Battery charger, owned</td><td>2,200</td></tr>
+        <tr><td>2 webcams, owned</td><td>1,700</td></tr>
+        <tr><td>Aluminium, cut and bent</td><td>1,650</td></tr>
+        <tr><td>2 kg printing filament</td><td>1,400</td></tr>
+        <tr><td>Our circuit board</td><td>600</td></tr>
+      </tbody>
+    </table>
+    <p class="src">Budget plan, not receipts. The total includes a reserve of 1,400 EGP</p>
+  </section>
+
   <section class="slide green" data-id="next">
     <h2 class="w9">Next: a first real kick on a stand</h2>
     <ol class="steps plain on">
@@ -198,6 +261,26 @@
     </ol>
     <p class="ask">Questions?</p>
     <p class="src">Kick speed from a MuJoCo simulation with the body held still</p>
+  </section>
+
+  <section class="slide green" data-id="loop">
+    <h2 class="w8">Extra: one move, then look again</h2>
+    <ol class="steps" id="loopSteps">
+      <li>The camera sees the whole field</li>
+      <li>The laptop finds the robot and the ball</li>
+      <li>The planner picks one move</li>
+      <li>Wi-Fi carries the move to the robot</li>
+      <li>The ESP32 plays it on the servos</li>
+    </ol>
+    <p class="note w6" id="loopCmd"></p>
+    <p class="src">Simulated match, laptop drawn for illustration</p>
+  </section>
+
+  <section class="slide paper" data-id="many">
+    <h2>Extra: <span data-v="goals"></span> of <span data-v="matches"></span> matches end in a goal</h2>
+    <svg id="gridSvg" viewBox="0 0 1728 650" role="img" aria-label="Robot and ball paths of every match"></svg>
+    <p class="legend" id="gridLegend"></p>
+    <p class="src">MuJoCo simulation, random start each time. White: robot path. Yellow: ball path. A match ends after 40 moves</p>
   </section>
 
   <nav id="nav">
