@@ -1,0 +1,6 @@
+Humanoid_vB_BuckModules v3 - note for the order remark field
+Size 152 x 112 mm, 2 layers, FR-4 1.6 mm, 1 oz copper, green mask, white silkscreen on both sides.
+NON-PTH board: no hole is plated, although the KiCad drill file labels the holes as plated. The 103 vias (1.8 mm pad, 0.8 mm hole) are soldered by hand with wire.
+Component holes have a copper ring on the bottom only. On the top layer they have a dot of the same size as the hole, which the drill removes. This is intentional.
+The solder-mask openings over the wide bottom tracks are intentional (solder is added there).
+Smallest track 0.4 mm. Smallest copper gap 0.4 mm.

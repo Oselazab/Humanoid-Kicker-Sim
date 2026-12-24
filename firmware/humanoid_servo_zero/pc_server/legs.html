@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leg movement</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#18202a;--dim:#5b6675;--line:#d5dae1;--go:#1257c4;--ok:#1b7a3d;--bad:#c1271d}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1c222b;--ink:#e9edf2;--dim:#9aa6b5;--line:#35404d;--go:#6ea8ff;--ok:#5fcf87;--bad:#ff7a6e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:1;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:760px;margin:auto}
+.bar b{flex:1}a{color:var(--go)}
+main{max-width:760px;margin:auto;padding:14px}
+#msg{max-width:760px;margin:8px auto 0;font-size:15px;min-height:2.8em}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.off{background:#c1271d;border-color:#c1271d;color:#fff;font-weight:600}
+.main,button[aria-pressed=true]{border:2px solid var(--go);color:var(--go);font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+h3{margin:0 0 2px;font-size:19px}p{margin:6px 0}.dim{color:var(--dim);font-size:14px}.bad{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.row label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}
+input[type=number]{width:84px}
+.legs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nudge{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}.nudge button{padding:8px 0}
+.todo{border:2px solid var(--go)}[hidden]{display:none!important}
+@media(min-width:1000px){.bar,#msg,main{max-width:1180px}main{display:grid;grid-template-columns:440px 1fr;gap:18px;align-items:start}
+.side{position:sticky;top:118px}.side+div>section:first-child{margin-top:0}}
+svg{width:100%;height:auto;background:var(--bg);border-radius:8px;display:block}
+.num{font-variant-numeric:tabular-nums;font-size:14px}
+</style></head><body>
+<header><div class="bar"><b>Leg movement</b><a href="/">Servo zero</a><a href="/moves">Moves</a><a href="/settings">Settings</a><span id="bat" class="num">connecting</span><button id="stop">Stop</button><button class="off" id="off">All servos off</button></div>
+<div id="msg" role="status">Hold the robot on a stand with both feet off the ground.</div></header>
+<main>
+<div class="side"><div class="legs" id="legs"></div>
+<p class="dim">Side view, front to the right. Blue: commanded leg and foot trail. Green: measured by the wipers, shown once all three joints of that leg are measured.</p></div>
+<div><section><h3>1. Choose and power</h3>
+<div class="row" id="which"><button data-l="0">Left leg</button><button data-l="1">Right leg</button><button data-l="2">Both legs</button></div>
+<div id="setup" hidden><h3 id="sname"></h3>
+<p id="stext"></p>
+<div class="row"><button id="spwr"></button><button data-s="goto" data-v="900">Go to 90&deg;</button></div>
+<div id="szero"><div class="nudge"><button data-s="nudge" data-v="-50">-5&deg;</button><button data-s="nudge" data-v="-10">-1&deg;</button><button data-s="nudge" data-v="-5">-0.5&deg;</button><button data-s="nudge" data-v="5">+0.5&deg;</button><button data-s="nudge" data-v="10">+1&deg;</button><button data-s="nudge" data-v="50">+5&deg;</button></div>
+<div class="row"><button class="main" data-s="save">It is straight, save</button></div></div>
+<div id="sdir"><div class="row"><button class="main" data-s="probe">Move 17&deg;</button><button data-s="zero">Back to straight</button><button data-s="dirok">Yes, that way</button><button data-s="flip">No, reverse it</button></div></div></div>
+<div id="ready"><p class="dim" id="need"></p><div class="row" id="meas"></div>
+<div class="row"><button class="main" id="on">Power the legs</button><button data-m="stand">Straighten</button></div></div></section>
+<section><h3>2. Settings</h3>
+<div class="row"><label>Speed, % of simulation <input type="number" id="v" min="2" max="100" value="5"></label><label>Repeats <input type="number" id="n" min="1" max="20" value="1"></label><label>Hip forward limit, &deg; <input type="number" id="hip" min="5" max="85" value="17"></label></div>
+<p class="dim">In the CAD the thigh hits the hip servo at 20&deg;. Raise the limit only after you swing the unpowered leg by hand and see that it is free. 80&deg; allows every simulated move at full size.</p></section>
+<section><h3>3. First checks</h3>
+<div class="row"><label>x (forward) <input type="number" id="x" value="0"> mm</label><label>height <input type="number" id="h" value="15" min="0"> mm</label></div>
+<div class="row"><button data-m="goto">Move foot to x, height</button><button data-m="lift">Lift foot to height</button><button data-m="swing">Swing by x</button><button data-m="squat">Squat by height, both legs</button></div>
+<p class="dim">0, 0 is the straight leg. With the hip limit at 17&deg;, a lifted foot moves back, and a squat can go down about 7 mm. Swing works up to about 40 mm.</p></section>
+<section><h3>4. Moves from the simulation</h3>
+<div class="row" id="sim"></div>
+<p class="dim" id="simnote">These are the foot paths of the tuned MuJoCo moves. Feet off the ground: the robot can fall at its real weight.</p></section></div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",JN=["hip","knee","ankle"];
+// name, label, hip swing the full move needs, size when it is fitted to 17 degrees
+const SIM=[["ready","Crouch (READY)",36,100],["walk","Walk, 2 steps",50,100],["step","Short steps",43,100],["turn_l","Turn left",79,40],["turn_r","Turn right",79,40],["kick","Standing kick",66,30],["fixkick","Kick on the stand",10,100]];
+const POSE=["Thigh straight down, in line with the body.","Shin in line with the thigh, leg fully straight.","Sole square to the shin."],DIR=["Did the leg swing backward?","Did the knee bend, shin going backward?","Did the toes point down?"];
+let sel=0,st=null,jst=null,setupJ=-1,busy=false,fails=0;const trail=[[],[]],view=[];
+function el(p,n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e}
+for(const l of [0,1]){const d=document.createElement("div"),s=el(d,"svg",{viewBox:"-115 -12 230 226",role:"img","aria-label":(l?"Right":"Left")+" leg, side view"});
+ el(s,"line",{x1:-110,x2:110,y1:195,y2:195,stroke:"var(--line)","stroke-width":2});
+ const t=el(s,"text",{x:-108,y:4,fill:"var(--dim)","font-size":12});t.textContent=l?"Right leg":"Left leg";
+ const tr=el(s,"polyline",{fill:"none",stroke:"var(--go)","stroke-width":1.5,opacity:.6}),
+ m=el(s,"polyline",{fill:"none",stroke:"var(--ok)","stroke-width":4,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.7}),
+ c=el(s,"polyline",{fill:"none",stroke:"var(--go)","stroke-width":6,"stroke-linejoin":"round","stroke-linecap":"round"});
+ el(s,"circle",{cx:0,cy:0,r:5,fill:"var(--ink)"});
+ const n=document.createElement("p");n.className="num";d.append(n);$("legs").append(d);view.push({tr,m,c,n})}
+for(const [m,label] of SIM){const b=document.createElement("button");b.dataset.m=m;b.append(label);$("sim").append(b)}
+function shape(q){const r=Math.PI/180,a=q[0]*r,b=a+q[1]*r,c=b+q[2]*r,kx=-85*Math.sin(a),kz=85*Math.cos(a),x=kx-85*Math.sin(b),z=kz+85*Math.cos(b);
+ const p=(u,v)=>`${(x+u*Math.cos(c)-v*Math.sin(c)).toFixed(1)},${(z+u*Math.sin(c)+v*Math.cos(c)).toFixed(1)}`;
+ return `0,0 ${kx.toFixed(1)},${kz.toFixed(1)} ${x.toFixed(1)},${z.toFixed(1)} ${p(0,22)} ${p(-20,22)} ${p(42,22)}`}
+async function req(url,opt){const a=new AbortController(),t=setTimeout(()=>a.abort(),2500);
+ try{const r=await fetch(url,{...opt,signal:a.signal});if(!r.ok)throw await r.text();return r}finally{clearTimeout(t)}}
+function lost(e){if(++fails<3)return;st=null;$("bat").textContent="no connection";$("msg").textContent=typeof e=="string"?e:"The server on the PC is not answering. Start zero_server.py again.";draw()}
+async function send(m){const q=new URLSearchParams({m,leg:m=="fixkick"&&sel==2?1:sel,x:$("x").value||0,h:$("h").value||0,n:$("n").value||1,v:$("v").value||5,hip:$("hip").value||17});
+ try{st=await(await req("/leg?"+q,{method:"POST"})).json();fails=0;draw()}catch(e){$("msg").textContent="No answer. Try again."}}
+// Joint commands (/cmd) answer with the state of all ten servos.
+async function joint(c,j,v=0){try{jst=await(await req(`/cmd?c=${c}&j=${j}&v=${v}`,{method:"POST"})).json();if(st)st.msg=jst.msg;draw()}catch(e){$("msg").textContent="No answer. Try again."}}
+async function poll(){if(!busy){busy=true;try{st=await(await req("/leg")).json();if(st.legs.some(l=>l.need||l.wip!=7))jst=await(await req("/state")).json();fails=0;draw()}catch(e){lost(e)}busy=false}setTimeout(poll,120)}
+const mine=()=>sel==2?[0,1]:[sel];
+function names(l,bits){return JN.filter((_,k)=>bits&1<<k).map(n=>(l?"right ":"left ")+n)}
+function draw(){
+ document.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l==sel));
+ const run=!!(st&&st.run),need=st?mine().flatMap(l=>names(l,st.legs[l].need)):[],busyJob=!!(jst&&jst.job>=0),powered=!!st&&mine().every(l=>st.legs[l].on==7),both=!!st&&st.legs.every(l=>l.on==7);
+ document.querySelectorAll("[data-m]").forEach(b=>b.disabled=!st||run||!powered||need.length>0||(b.dataset.m=="squat"&&!both));
+ $("on").disabled=!st||run||need.length>0;$("stop").disabled=!run;
+ if(!st)return;
+ $("bat").textContent=st.vbat<2?"no supply":st.vbat>15?st.vbat.toFixed(1)+" V, too high or sensor fault":st.vbat.toFixed(1)+" V";$("bat").classList.toggle("bad",st.vbat>12.8);
+ $("msg").textContent=st.msg[0].toUpperCase()+st.msg.slice(1)+(run&&st.cycles>1?` (${st.cycle+1} of ${st.cycles})`:"");
+ const blind=mine().flatMap(l=>names(l,7&~st.legs[l].wip));
+ setupJ=-1;for(const l of mine())for(let k=0;k<3&&setupJ<0;k++)if(st.legs[l].need&1<<k)setupJ=2*k+l;
+ $("setup").hidden=setupJ<0;$("ready").hidden=setupJ>=0;$("which").parentElement.classList.toggle("todo",setupJ>=0);
+ if(setupJ>=0&&jst){const s=jst.j[setupJ],k=setupJ>>1,zero=!!(s.done&1),total=3*mine().length;
+  $("sname").textContent=`Set up the ${setupJ%2?"right ":"left "}${JN[k]} (${total-need.length+1} of ${total})`;
+  $("stext").textContent=!s.on?"Turn this joint on. Keep the robot on its stand and your hands clear.":!zero?"Go to 90\u00b0, then use the small steps until the joint is straight: "+POSE[k][0].toLowerCase()+POSE[k].slice(1)+" If you are more than 10\u00b0 off, refit the horn.":`Press Move 17\u00b0 and watch. ${DIR[k]}`;
+  $("szero").hidden=zero;$("sdir").hidden=!zero;$("spwr").textContent=s.on?"Turn off":"Turn on";
+  document.querySelectorAll("[data-s]").forEach(b=>b.disabled=!s.on||run||busyJob||(b.dataset.s=="save"&&s.move));$("spwr").disabled=run}
+ const m=$("meas"),want=[];for(const l of mine())for(let k=0;k<3;k++)if(!(st.legs[l].wip&1<<k))want.push(2*k+l);
+ if(m.dataset.k!=want.join()){m.dataset.k=want.join();m.replaceChildren(...want.map(j=>{const b=document.createElement("button");b.dataset.j=j;b.textContent=`Measure ${j%2?"right ":"left "}${JN[j>>1]}`;b.onclick=()=>joint("wiper",j);return b}))}
+ m.querySelectorAll("button").forEach(b=>b.disabled=run||busyJob||!(st.legs[b.dataset.j%2].on&1<<(b.dataset.j>>1)));
+ $("need").textContent=blind.length?"Hold the legs straight while you power them. These start at their zero without knowing where they are, and a blocked joint is not noticed: "+blind.join(", ")+". Measure them once they are on.":"All joints are measured.";
+ st.legs.forEach((g,l)=>{const v=view[l],p=trail[l],f=g.foot;
+  v.c.setAttribute("points",shape(g.need?[0,0,0]:g.q));v.c.style.opacity=g.on==7&&!g.need?1:.25;
+  v.m.setAttribute("points",g.fb?shape(g.qm):"");
+  if(run){const e=p[p.length-1];if(!e||Math.hypot(e[0]-f[0],e[1]-f[1])>.4)p.push(f);if(p.length>1500)p.shift()}
+  v.tr.setAttribute("points",g.need?"":p.map(f=>`${f[0]},${170-f[1]}`).join(" "));
+  v.n.textContent=g.need?"not set up":g.on==7?`foot ${f[0].toFixed(0)}, up ${f[1].toFixed(0)} mm`+(g.fb?`; measured ${g.fb[0].toFixed(0)}, ${g.fb[1].toFixed(0)}`:"")+`. Hip ${g.q[0].toFixed(0)}\u00b0, knee ${g.q[1].toFixed(0)}\u00b0, ankle ${g.q[2].toFixed(0)}\u00b0`:"off"});
+}
+function sizes(){const hip=+$("hip").value||17;document.querySelectorAll("#sim button").forEach((b,i)=>{const s=SIM[i];b.textContent=s[1]+(hip<s[2]&&s[3]<100?`, ${s[3]} % size`:"")})}
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{sel=+b.dataset.l;draw()});
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
+ if(+$("v").value>25&&!confirm("Speed is above 25 %. Is the robot firmly on its stand, with nothing near the legs?"))return;
+ trail[0].length=trail[1].length=0;send(b.dataset.m)});
+$("on").onclick=()=>{if(confirm("Is the robot on a stand, feet off the ground, legs held straight?"))send("on")};
+$("hip").onchange=()=>{if(+$("hip").value>17&&!confirm("Did you swing both unpowered legs forward by hand to this angle without touching the servo case?"))$("hip").value=17;sizes()};
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{
+ // 90 degrees is the saved pose once a joint has one; the board itself counts 90 as 1500 us.
+ const s=jst&&jst.j[setupJ],shift=b.dataset.s=="goto"&&s&&s.done&1?Math.round((s.c-1500)/(s.ud??2000/180)*10):0;
+ joint(b.dataset.s,setupJ,+(b.dataset.v||0)+shift)});
+$("spwr").onclick=()=>{const s=jst.j[setupJ];if(s.on)return joint("offone",setupJ);
+ if(confirm("The servo may jump when it turns on. Is the joint free, and are hands clear?"))joint("on",setupJ,1)};
+$("stop").onclick=()=>send("stop");
+$("off").onclick=async()=>{try{await req("/cmd?c=off",{method:"POST"})}catch(e){$("msg").textContent="The off command got no answer. Use the power switch."}};
+sizes();draw();poll();
+</script></body></html>

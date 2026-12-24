@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moves</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#18202a;--dim:#5b6675;--line:#d5dae1;--go:#1257c4;--ok:#1b7a3d;--bad:#c1271d}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1c222b;--ink:#e9edf2;--dim:#9aa6b5;--line:#35404d;--go:#6ea8ff;--ok:#5fcf87;--bad:#ff7a6e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px}
+.bar,#msg,main{max-width:1180px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}.bar b{flex:1}a{color:var(--go)}
+main{padding:14px}#msg{margin-top:8px;font-size:15px;min-height:2.8em}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.off{background:#c1271d;border-color:#c1271d;color:#fff;font-weight:600}
+.main,button[aria-pressed=true]{border:2px solid var(--go);color:var(--go);font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+h2{margin:0;font-size:19px}p{margin:6px 0}.dim{color:var(--dim);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.row label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}.row input[type=number]{width:88px}
+input[type=checkbox]{min-height:0;width:20px;height:20px}
+.wide{overflow-x:auto;margin-top:8px}table{border-collapse:collapse;font-size:14px}th,td{padding:3px 4px;text-align:left}
+thead th{color:var(--dim);font-weight:600;vertical-align:bottom}td input{width:76px;padding:6px;text-align:right;min-height:38px}td button{min-height:38px;padding:4px 10px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="bar"><b>Moves</b><a href="/">Servo zero</a><a href="/setup">Stand and limits</a><a href="/legs">Leg movement</a><a href="/settings">Settings</a><span id="bat">connecting</span><button id="stop" disabled>Stop</button><button class="off" id="off">All servos off</button></div>
+<div id="msg" role="status">Hold the robot on a stand with both feet off the ground.</div></header>
+<main>
+<section><h2>Choose a move</h2><p class="dim">Moves are files on this PC (pc_server/moves). The board gets a move when you play it.</p>
+<div class="row" id="list"></div>
+<div class="row"><button id="newj">New move from joint angles</button><button id="newf">New move from foot positions</button></div></section>
+<section id="edit" hidden><h2 id="title"></h2>
+<div class="row"><label>Name <input id="name" maxlength="23" autocomplete="off"></label><button class="main" id="save">Save</button><button id="copy">Duplicate</button><button id="del">Delete</button></div>
+<div class="row"><label>Speed, % <input type="number" id="v" min="2" max="100" value="10"></label><label>Times <input type="number" id="n" min="1" max="20" value="1"></label>
+<label class="foot">Leg <select id="leg"><option value="2">Both</option><option value="0">Left</option><option value="1">Right</option></select></label><label class="foot">Hip limit, &deg; <input type="number" id="hip" min="5" max="85" value="17"></label>
+<button id="stand">Stand straight</button><button class="main" id="play">Play</button></div>
+<p class="dim" id="how"></p>
+<div class="row foot"><label>Size <input type="number" id="scale" min="0.05" max="1" step="0.05"></label><label>Shift forward, mm <input type="number" id="dx" step="1"></label><label>Shift up, mm <input type="number" id="dh" step="1"></label><label>Hip needed, &deg; <input type="number" id="need" min="0" max="90" step="0.1"></label><label><input type="checkbox" id="one"> One leg, table for the right</label></div>
+<p class="dim foot">Size and shift are used only when the hip limit is below the hip angle the move needs.</p>
+<div class="wide"><table id="tab"></table></div>
+<div class="row"><button id="add">Add a line</button><button id="grab" class="joint">Add the robot's present position</button></div></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),J=["hip","knee","ankle","shoulder","elbow"].flatMap(k=>["Left "+k,"Right "+k]);
+const HEAD={joint:["Time, ms",...J],foot:["Time, ms",...["Left","Right"].flatMap(s=>[s+" forward, mm",s+" up, mm",s+" sole, \u00b0"])]};
+const MAXKEYS=120;
+let moves=[],cur=null,clean="",st=null,leg=null,fails=0,note=0;
+function mk(t,p,text){const e=document.createElement(t);if(text!=null)e.textContent=text;p.append(e);return e}
+function tell(m){$("msg").textContent=m[0].toUpperCase()+m.slice(1);note=Date.now()+5000}
+async function req(url,opt){const a=new AbortController(),t=setTimeout(()=>a.abort(),4000);
+ try{const r=await fetch(url,{...opt,signal:a.signal});if(!r.ok)throw await r.text();return r}finally{clearTimeout(t)}}
+const why=(e,d)=>typeof e=="string"&&e?e:d;
+function read(){if(!cur)return;for(const [k,id] of [["scale","scale"],["dx","dx"],["dh","dh"],["hip","need"]])cur[k]=cur.kind=="foot"?+$(id).value||0:undefined;cur.one=cur.kind=="foot"?$("one").checked:undefined;cur.name=$("name").value.trim()}
+const dirty=()=>{read();return!!cur&&JSON.stringify(cur)!=clean};
+const leave=()=>!dirty()||confirm("This move has changes that are not saved. Discard them?");
+function list(){$("list").replaceChildren();for(const m of moves){const b=mk("button",$("list"),m.name);b.setAttribute("aria-pressed",!!cur&&cur.file==m.name);b.onclick=()=>{if(leave())open(m)}}if(!moves.length)mk("p",$("list"),"No moves yet.")}
+function open(m){cur=structuredClone(m);cur.file=moves.includes(m)?m.name:undefined;$("edit").hidden=false;$("title").textContent=m.name||"New move";$("name").value=m.name;
+ const f=cur.kind=="foot";document.querySelectorAll(".foot").forEach(e=>e.hidden=!f);document.querySelectorAll(".joint").forEach(e=>e.hidden=f);
+ $("scale").value=m.scale??1;$("dx").value=m.dx??0;$("dh").value=m.dh??0;$("need").value=m.hip??0;$("one").checked=!!m.one;
+ $("how").textContent=f?"Feet: 0 is the foot of a straight leg, forward and up are positive, toes down is a positive sole angle.":"Angles from standing straight. Positive: hip and shoulder backward, knee bent, toes down, elbow straightens (bent is negative). Leave a joint empty in every line to leave it alone. Shoulders and elbows need saved limits.";
+ read();clean=JSON.stringify(cur);table();list();draw()}
+function table(){const t=$("tab");t.replaceChildren();const h=mk("tr",mk("thead",t));HEAD[cur.kind].forEach(x=>mk("th",h,x));mk("th",h,"");const b=mk("tbody",t);
+ cur.keys.forEach((k,i)=>{const r=mk("tr",b);k.forEach((v,c)=>{const n=mk("input",mk("td",r));n.value=v??"";n.inputMode="decimal";n.setAttribute("aria-label",`Line ${i+1}, ${HEAD[cur.kind][c]}`);n.onchange=()=>{const s=n.value.trim().replace(",",".");if(s!==""&&!isFinite(s)){tell("Enter a number.");n.value=k[c]??"";return}k[c]=s===""?null:+s}});
+  const x=mk("td",r);x.style.whiteSpace="nowrap";if(cur.kind=="joint"){const g=mk("button",x,"Go here");g.className="go";g.onclick=()=>play([[0,...k.slice(1)]])}const d=mk("button",x,"Remove");d.onclick=()=>{cur.keys.splice(i,1);table();draw()}});draw()}
+function text(keys){read();const n=(cur.name||"move").replace(/[^A-Za-z0-9 _-]/g,"_");return[cur.kind=="foot"?`foot;${n};${cur.scale};${cur.dx};${cur.dh};${cur.hip};${cur.one?1:0}`:`joint;${n}`,...keys.map(k=>k.map(v=>v==null?"-":v).join(","))].join("\n")+"\n"}
+async function play(keys){if(keys.some(k=>k[0]==null)||(cur.kind=="foot"&&keys.some(k=>k.includes(null)))){tell("Some fields are empty.");return}
+ if(+$("v").value>25&&!confirm("Speed is above 25 %. Is the robot firmly on its stand, with nothing near it?"))return;
+ try{leg=await(await req("/move?"+new URLSearchParams({v:$("v").value||10,n:$("n").value||1,leg:$("leg").value,hip:$("hip").value||17}),{method:"POST",body:text(keys)})).json();note=0;draw()}catch(e){tell(why(e,"No answer. Try again."))}}
+$("play").onclick=()=>play(cur.keys);
+$("stop").onclick=()=>req("/leg?m=stop",{method:"POST"}).catch(()=>tell("No answer. Use All servos off or the power switch."));
+$("off").onclick=async()=>{try{await req("/cmd?c=off",{method:"POST"});note=0}catch(e){tell("The off command got no answer. Use the power switch.")}};
+$("stand").onclick=async()=>{const u=st.j.map((s,j)=>[s,J[j].toLowerCase()]).filter(x=>x[0].use),blind=u.filter(x=>!x[0].on&&x[0].mv<0).map(x=>x[1]);
+ if(!confirm("Is the robot on its stand, with the feet off the ground and hands clear?"+(blind.length?`\n\nNo feedback, so these can jump when they turn on. Hold them near straight: ${blind.join(", ")}.`:"")))return;
+ try{await req("/cmd?c=stand&v=1",{method:"POST"});note=0}catch(e){tell("No answer. Try again.")}};
+$("add").onclick=()=>{const l=cur.keys.at(-1);cur.keys.push(l?[(l[0]??0)+500,...l.slice(1)]:[0,...Array(HEAD[cur.kind].length-1).fill(cur.kind=="foot"?0:null)]);table()};
+$("grab").onclick=()=>{const l=cur.keys.at(-1),used=l&&l.slice(1).some(v=>v!=null)?l.slice(1).map(v=>v!=null):st.j.map(s=>!!(s.on&&s.use));if(!used.some(Boolean)){tell("Turn the joints on first, with Stand straight.");return}
+ if(st.j.some((s,j)=>used[j]&&!s.on)){tell("A joint of this move is off.");return}
+ if(l&&!l.slice(1).some(v=>v!=null))cur.keys.pop();const t=cur.keys.length?(cur.keys.at(-1)[0]??0)+500:0;cur.keys.push([t,...st.j.map((s,j)=>used[j]?s.deg:null)]);table()};
+async function refresh(name){moves=await(await req("/moves.json")).json();const m=moves.find(x=>x.name==name);if(m)open(m);else list()}
+$("save").onclick=async()=>{read();if(moves.some(m=>m.name==cur.name)&&cur.file!=cur.name&&!confirm(`Replace the move "${cur.name}"?`))return;const {file,...m}=cur;
+ try{await req("/moves/save",{method:"POST",body:JSON.stringify(m)});await refresh(cur.name);tell("Saved on this PC.")}catch(e){tell(why(e,"Not saved. The server on the PC is not answering."))}};
+$("copy").onclick=()=>{read();const {file,...m}=cur;open({...m,name:(m.name+" copy").slice(0,23)});clean=""};
+$("del").onclick=async()=>{if(!confirm(`Delete the move "${cur.file}"? The file is kept as ${cur.file}.deleted.`))return;try{await req("/moves/delete",{method:"POST",body:JSON.stringify({name:cur.file})});cur=null;$("edit").hidden=true;await refresh();tell("Deleted.")}catch(e){tell(why(e,"Not deleted. The server on the PC is not answering."))}};
+$("newj").onclick=()=>{if(leave())open({name:"",kind:"joint",keys:[[0,...Array(10).fill(null)]]})};
+$("newf").onclick=()=>{if(leave())open({name:"",kind:"foot",scale:1,dx:0,dh:0,hip:0,one:false,keys:[[0,0,0,0,0,0,0],[500,0,10,0,0,10,0],[1000,0,0,0,0,0,0]]})};
+function draw(){const run=!st||!leg||!!leg.run||st.stand||st.job>=0,full=!!cur&&cur.keys.length>=MAXKEYS;$("stop").disabled=!leg||!leg.run;for(const id of ["play","stand"])$(id).disabled=run;document.querySelectorAll(".go").forEach(b=>b.disabled=run);
+ $("add").disabled=full;$("grab").disabled=full||!st;$("del").disabled=!cur||!cur.file;
+ if(!leg)return;$("bat").textContent=leg.vbat<2?"no supply":leg.vbat.toFixed(1)+" V";if(Date.now()>note)$("msg").textContent=leg.msg[0].toUpperCase()+leg.msg.slice(1)+(leg.run&&leg.cycles>1?` (${leg.cycle+1} of ${leg.cycles})`:"")}
+async function poll(){try{leg=await(await req("/leg")).json();st=await(await req("/state")).json();st.j.forEach(x=>x.use??=1);fails=0;draw()}
+ catch(e){if(++fails>2){st=leg=null;$("bat").textContent="no connection";$("msg").textContent=why(e,"The server on the PC is not answering. Start zero_server.py again.");draw()}}setTimeout(poll,250)}
+addEventListener("beforeunload",e=>{if(dirty())e.preventDefault()});
+refresh().catch(()=>tell("The move files could not be read."));poll();
+</script></body></html>

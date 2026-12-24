@@ -65,13 +65,13 @@ The laptop sends one discrete move command at a time. Every primitive begins and
 | `KICK` | Dynamic right-foot kick | Ball 2.4–2.6 m (~4.5° left of heading) |
 | `CELEBRATE` | Forward fist pumps with knee bobs | — |
 | `STOP` / `LIMP` | Freeze targets / disable PCA9685 `OE` | — |
-| `RAW 1` | Stream raw ADS1115 counts for calibration | — |
+| `RAW 1` | Stream wiper millivolts at the ADC for calibration | — |
 
 ### Telemetry
 
 - **`TEL` (20 Hz):** Filtered potentiometer wiper angles for all 10 joints.
 - **`STAT` (1 Hz):** `STAT <ms> vbat=<V> tilt=<deg> limp=<0|1> lowbat=<0|1>` (stored in `EspLink.status` by [`vision/field_vision/link.py`](../vision/field_vision/link.py)).
-- **`ERR`:** Returned if a move is requested while the PCA9685 or an ADS1115 is missing, or if the battery is below 6.6 V.
+- **`ERR`:** Returned if a move is requested while the PCA9685 is missing or a wiper reads outside its valid range, or if the battery is below 9.9 V.
 
 ---
 
@@ -80,7 +80,14 @@ The laptop sends one discrete move command at a time. Every primitive begins and
 Source: [`firmware/humanoid_kicker_esp32/`](../firmware/humanoid_kicker_esp32/)  
 Target: Arduino IDE, **ESP32 Core 3.x**, board `NodeMCU-32S` or `ESP32 Dev Module`.
 
-The firmware has **zero external library dependencies**—it drives the PCA9685, ADS1115, and MPU-6050 directly over `Wire`. By default, the ESP32 creates its own Wi-Fi access point (`KICKER-10`, IP `192.168.4.1`) unless `WIFI_SSID` is configured in `config.h`.
+The firmware has **zero external library dependencies**—it drives the PCA9685 and ADXL345 directly over `Wire` and reads the wipers through two 74HC4051 muxes with the ESP32 ADC. By default, the ESP32 creates its own Wi-Fi access point (`KICKER-10`, IP `192.168.4.1`) unless `WIFI_SSID` is configured in `config.h`.
+
+### Bench Test First
+
+Flash [`firmware/humanoid_board_test/`](../firmware/humanoid_board_test/) before the main firmware on a new or repaired board (same board setting, Serial Monitor at 115200 baud, line ending "Newline").
+
+- **Automatic test (no servo moves, works on USB power):** I²C lines, PCA9685 register read-back, `OE` pull-up level, ADXL345, battery divider, both 74HC4051 muxes (every input, the 100 kΩ resistors and the select lines, using the ESP32 internal pull-up) and Wi-Fi. Each line is `PASS`, `WARN` or `FAIL` with the parts to check.
+- **Servo commands (battery needed):** `t<n>` moves channel `n` by about ±13° around its present position and checks that its own wiper follows; `t` does every channel that has a wiper signal; `s<n> <us>` holds a pulse width; `v` is a live view; `x` switches all outputs off.
 
 ### Regenerating `moves.h` from MuJoCo
 
@@ -97,12 +104,12 @@ At boot, PCA9685 `OE` is held HIGH (servos limp). On the first valid command, th
 ### Hardware Calibration Procedure
 
 1. **PCA9685 Oscillator Trim:** Measure the PWM frame rate on any servo signal pin with a multimeter (Hz mode) and set `PCA_OSC_HZ = Hz × 4096 × 122` in `config.h` (the internal oscillator varies by up to ±8%).
-2. **Servo Zero & Direction:** Tune `SERVO_CENTER_US` and `SERVO_DIR` per joint so angle `0` matches the CAD zero pose.
-3. **Wiper ADC Calibration:** Send `RAW 1`, record raw ADS1115 counts at `0.0 rad` and `+0.5 rad` for each joint, and enter them in `WIPER_ADC_AT_0` and `WIPER_ADC_AT_HALF`.
-4. **Battery Divider Calibration:** Adjust `VBAT_CAL` against a multimeter measurement of the 2S pack.
+2. **Servo Zero, Direction & Wiper:** Flash [`firmware/humanoid_servo_zero/`](../firmware/humanoid_servo_zero/), after copying `wifi_secrets.example.h` to `wifi_secrets.h` with the network name and password. Then run `python pc_server/zero_server.py` on a PC: it joins the same network, finds the board and opens the page. Set each joint at the CAD zero pose (standing straight), check its direction and measure its wiper. Do step 1 first: the zeros are only valid for the `PCA_OSC_HZ` they were set with, and the value must be the same in both sketches.
+3. **Transfer:** Paste the lines from the bottom of that page over `SERVO_CENTER_US`, `SERVO_DIR`, `WIPER_MV_AT_0` and `WIPER_MV_AT_HALF` in `config.h`, then flash the main firmware.
+4. **Battery Divider Calibration:** Adjust `VBAT_CAL` against a multimeter measurement of the 3S pack.
 5. **Fall-Stop Protection (Optional):** Confirm `tilt` in `STAT` reads ~0° while standing upright (adjust `IMU_UP_AXIS` / `IMU_UP_SIGN` if needed), then enable `FALL_STOP 1` to automatically go limp after 150 ms past 55° of tilt.
 
-> **Verification Note:** The firmware has been syntax-checked and desktop-tested against mock I²C chips (channel mapping and pulse widths). Compile and flash via Arduino IDE and complete the I²C scan and calibration steps on the physical robot.
+> **Verification Note:** The Rev B firmware and the board test compile and link for `NodeMCU-32S` on ESP32 cores 3.3.11 and 4.0.0, and both were run against a simulated board (2026-12-23). Neither has run on hardware yet. Complete the I²C scan and calibration steps on the physical robot.
 
 ---
 
@@ -113,5 +120,5 @@ At boot, PCA9685 `OE` is held HIGH (servos limp). On the first valid command, th
 | Overhead Tracking Accuracy | <1 mm pos, <1° yaw (robot); <5 mm (ball) | Rendered overhead camera; expect a few mm / 1–2° on physical hardware |
 | Random Move Chaining (`seq_test.py`) | **0 falls** in 48 × 8-move sequences | Retuned for `READY`-to-`READY` transitions |
 | Kick Sweet Spot (`kick_window.py`) | 10–14 cm ahead, 3–7 cm right of torso | Ball travels 2.4–2.6 m, ~4.5° left of heading |
-| Full Autonomous Loop (`sim_test.py`) | **51 / 60 goals**, **0 falls**, ~15 moves/goal | 9 misses occurred when the ball pinned within 20 cm of a side wall |
+| Full Autonomous Loop (`sim_test.py`) | **48 / 60 goals**, 2 falls, ~15 moves/goal (seeds 0–59, MuJoCo 4.1.0) | Most misses occurred when the ball pinned within 20 cm of a side wall |
 | Wall Clearance Rules | >20 cm side clearance for turns; >26 cm left clearance for kicks | Enforced by `planner.py` to prevent arm-wall contact falls |

@@ -1,0 +1,223 @@
+SHORT {None, 'GND'}
+vias 103 components 97
+F_Cu SMD/TH pads kept on top: []
+
+## 3V3 vias 19 islands with pads w/o vias 13
+   island: D_FB10.2 D_FB11.2 D_FB9.2
+   island: C_MUXB.1 D_FB8.2 U_MUXB.16
+   island: C_3V3.1 U_ESP32.1
+   island: C_MUXA.1 D_FB3.2
+   island: D_FB0.2 R_LED1.1
+   island: D_FB2.2 U_MUXA.16
+   island: R_SCL.1 R_SDA.1
+   island: D_FB4.2
+   island: D_FB1.2
+   island: D_FB6.2
+   island: D_FB5.2
+   island: D_FB7.2
+  V6 (50.15,31.95) alone cuts: [['D_FB0.2', 'R_LED1.1']]
+  V15 (57.05,38.75) alone cuts: [['D_FB0.2', 'R_LED1.1']]
+  V17 (61.85,33.95) alone cuts: [['C_3V3.1', 'D_FB0.2', 'R_LED1.1', 'U_ESP32.1']]
+  V22 (69.05,26.75) alone cuts: [['D_FB1.2']]
+  V24 (74.35,29.75) alone cuts: [['D_FB2.2', 'U_MUXA.16']]
+  V28 (78.95,31.35) alone cuts: [['C_MUXA.1', 'C_MUXB.1', 'D_FB10.2', 'D_FB11.2', 'D_FB3.2', 'D_FB4.2', 'D_FB5.2', 'D_FB6.2', 'D_FB7.2', 'D_FB8.2', 'D_FB9.2', 'U_MUXB.16']]
+  V36 (87.35,49.95) alone cuts: [['J_I2C.1', 'J_PCA_CTRL.5', 'R_OE.1', 'R_SCL.1', 'R_SDA.1', 'U_ACC.2', 'U_ACC.3']]
+  V37 (87.35,54.05) alone cuts: [['J_I2C.1', 'J_PCA_CTRL.5', 'R_OE.1', 'U_ACC.2', 'U_ACC.3']]
+  V41 (90.05,56.75) alone cuts: [['J_I2C.1', 'J_PCA_CTRL.5', 'R_OE.1', 'U_ACC.2', 'U_ACC.3']]
+  V42 (91.45,28.05) alone cuts: [['C_MUXB.1', 'D_FB10.2', 'D_FB11.2', 'D_FB4.2', 'D_FB5.2', 'D_FB6.2', 'D_FB7.2', 'D_FB8.2', 'D_FB9.2', 'U_MUXB.16']]
+  V49 (94.35,29.45) alone cuts: [['C_MUXB.1', 'D_FB10.2', 'D_FB11.2', 'D_FB4.2', 'D_FB5.2', 'D_FB6.2', 'D_FB7.2', 'D_FB8.2', 'D_FB9.2', 'U_MUXB.16']]
+  V62 (106.85,26.95) alone cuts: [['C_MUXB.1', 'D_FB10.2', 'D_FB11.2', 'D_FB5.2', 'D_FB6.2', 'D_FB7.2', 'D_FB8.2', 'D_FB9.2', 'U_MUXB.16']]
+  V63 (109.95,28.05) alone cuts: [['D_FB5.2']]
+  V68 (116.95,30.25) alone cuts: [['C_MUXB.1', 'D_FB10.2', 'D_FB11.2', 'D_FB6.2', 'D_FB7.2', 'D_FB8.2', 'D_FB9.2', 'U_MUXB.16']]
+  V74 (119.95,55.95) alone cuts: [['D_FB10.2', 'D_FB11.2', 'D_FB9.2']]
+  V80 (124.05,68.45) alone cuts: [['D_FB10.2', 'D_FB11.2', 'D_FB9.2']]
+  V83 (126.25,32.35) alone cuts: [['C_MUXB.1', 'D_FB10.2', 'D_FB11.2', 'D_FB7.2', 'D_FB8.2', 'D_FB9.2', 'U_MUXB.16']]
+  V85 (127.85,37.65) alone cuts: [['D_FB7.2']]
+  V101 (134.75,59.85) alone cuts: [['C_MUXB.1', 'D_FB10.2', 'D_FB11.2', 'D_FB8.2', 'D_FB9.2', 'U_MUXB.16']]
+
+## FB_ADC0 vias 2 islands with pads w/o vias 2
+   island: U_MUXA.13
+  V9 (52.15,21.35) alone cuts: [['U_MUXA.13']]
+  V18 (62.25,28.95) alone cuts: [['U_MUXA.13']]
+
+## FB_ADC10 vias 2 islands with pads w/o vias 2
+   island: U_MUXB.1
+  V81 (125.65,62.95) alone cuts: [['U_MUXB.1']]
+  V86 (130.55,75.35) alone cuts: [['U_MUXB.1']]
+
+## FB_ADC11 vias 2 islands with pads w/o vias 2
+   island: U_MUXB.5
+  V77 (121.95,65.05) alone cuts: [['U_MUXB.5']]
+  V87 (130.55,88.65) alone cuts: [['U_MUXB.5']]
+
+## FB_ADC3 vias 2 islands with pads w/o vias 2
+   island: C_FB3.1 U_MUXA.12
+  V32 (85.65,22.95) alone cuts: [['C_FB3.1', 'U_MUXA.12']]
+  V34 (87.25,18.95) alone cuts: [['C_FB3.1', 'U_MUXA.12']]
+
+## FB_ADC5 vias 2 islands with pads w/o vias 2
+   island: U_MUXA.5
+  V20 (64.05,38.65) alone cuts: [['U_MUXA.5']]
+  V27 (76.15,37.65) alone cuts: [['U_MUXA.5']]
+
+## FB_ADC6 vias 2 islands with pads w/o vias 2
+   island: U_MUXB.13
+  V71 (118.05,39.35) alone cuts: [['U_MUXB.13']]
+  V82 (126.25,30.05) alone cuts: [['U_MUXB.13']]
+
+## FB_ADC7 vias 2 islands with pads w/o vias 2
+   island: U_MUXB.14
+  V76 (121.25,42.35) alone cuts: [['U_MUXB.14']]
+  V79 (123.45,39.75) alone cuts: [['U_MUXB.14']]
+
+## GND vias 34 islands with pads w/o vias 28
+   island: C_3V3.2 C_MUXA.2 U_MUXA.2 U_MUXA.4 U_MUXA.6 U_MUXA.7 U_MUXA.8
+   island: C_MUXB.2 U_MUXB.2 U_MUXB.4 U_MUXB.6 U_MUXB.7 U_MUXB.8
+   island: C_FB9.2 R_FBB9.2
+   island: C_FB8.2 R_FBB8.2
+   island: C_FB2.2 R_FBB2.2
+   island: J_BKA_IN.3 J_BKA_IN.4
+   island: C_FB10.2 R_FBB10.2
+   island: C_FB7.2 R_FBB7.2
+   island: C_FB1.2 R_FBB1.2
+   island: J_I2C.2 U_ACC.6
+   island: C_FB4.2 R_FBB4.2
+   island: C_FB11.2 R_FBB11.2
+   island: C_FB3.2 R_FBB3.2
+   island: C_FB5.2 R_FBB5.2
+   island: D_FB0.1 LED_PWR.1
+   island: C_VBAT.2 R_VBAT2.2
+   island: U_ACC.1
+   island: D_FB3.1
+   island: D_FB4.1
+   island: D_FB9.1
+   island: D_FB1.1
+   island: D_FB2.1
+   island: D_FB6.1
+   island: D_FB8.1
+   island: D_FB10.1
+   island: D_FB7.1
+   island: D_FB11.1
+  V1 (13.50,36.60) alone cuts: [['J_BKA_IN.3', 'J_BKA_IN.4']]
+  V7 (50.50,56.00) alone cuts: [['C_VBAT.2', 'R_VBAT2.2']]
+  V14 (57.05,28.40) alone cuts: [['D_FB0.1', 'LED_PWR.1']]
+  V21 (64.90,22.90) alone cuts: [['C_FB1.2', 'R_FBB1.2']]
+  V23 (70.40,24.70) alone cuts: [['D_FB1.1']]
+  V26 (75.80,22.70) alone cuts: [['C_FB2.2', 'R_FBB2.2']]
+  V29 (79.10,33.90) alone cuts: [['C_3V3.2', 'C_MUXA.2', 'U_MUXA.2', 'U_MUXA.4', 'U_MUXA.6', 'U_MUXA.7', 'U_MUXA.8']]
+  V30 (82.40,24.70) alone cuts: [['D_FB2.1']]
+  V31 (85.50,43.14) alone cuts: []
+  V33 (86.70,70.90) alone cuts: []
+  V39 (90.00,23.00) alone cuts: [['C_FB3.2', 'R_FBB3.2']]
+  V45 (93.50,68.80) alone cuts: [['U_ACC.1']]
+  V48 (94.20,83.70) alone cuts: [['J_I2C.2', 'U_ACC.6']]
+  V50 (94.40,24.70) alone cuts: [['D_FB3.1']]
+  V54 (99.80,53.00) alone cuts: []
+  V57 (100.90,22.90) alone cuts: [['C_FB4.2', 'R_FBB4.2']]
+  V61 (106.40,24.70) alone cuts: [['D_FB4.1']]
+  V65 (112.90,22.90) alone cuts: [['C_FB5.2', 'R_FBB5.2']]
+  V67 (116.30,54.60) alone cuts: [['C_MUXB.2', 'U_MUXB.2', 'U_MUXB.4', 'U_MUXB.6', 'U_MUXB.7', 'U_MUXB.8']]
+  V72 (118.40,24.70) alone cuts: []
+  V73 (118.40,49.90) alone cuts: [['C_FB8.2', 'R_FBB8.2']]
+  V84 (126.60,87.90) alone cuts: []
+  V88 (131.30,26.40) alone cuts: [['D_FB6.1']]
+  V89 (131.30,41.40) alone cuts: [['D_FB7.1']]
+  V90 (131.30,56.40) alone cuts: [['D_FB8.1']]
+  V91 (131.30,71.40) alone cuts: [['D_FB9.1']]
+  V92 (131.30,86.40) alone cuts: [['D_FB10.1']]
+  V93 (131.30,101.40) alone cuts: []
+  V94 (133.00,16.70) alone cuts: []
+  V95 (133.00,35.80) alone cuts: [['C_FB7.2', 'R_FBB7.2']]
+  V96 (133.00,50.80) alone cuts: []
+  V97 (133.00,65.80) alone cuts: [['C_FB9.2', 'R_FBB9.2']]
+  V98 (133.00,81.10) alone cuts: [['C_FB10.2', 'R_FBB10.2']]
+  V99 (133.00,95.80) alone cuts: [['C_FB11.2', 'R_FBB11.2']]
+
+## I2C_SCL vias 2 islands with pads w/o vias 2
+   island: J_I2C.3
+  V44 (92.35,100.15) alone cuts: [['J_I2C.3']]
+  V53 (96.05,96.55) alone cuts: [['J_I2C.3']]
+
+## MUXB_Z vias 2 islands with pads w/o vias 2
+   island: U_MUXB.3
+  V12 (54.45,61.25) alone cuts: [['U_ESP32.8']]
+  V75 (120.75,60.35) alone cuts: [['U_MUXB.3']]
+
+## MUX_S0 vias 2 islands with pads w/o vias 2
+   island: U_MUXA.11
+  V8 (50.65,59.15) alone cuts: [['U_MUXA.11']]
+  V10 (52.15,47.35) alone cuts: [['U_MUXA.11']]
+
+## MUX_S1 vias 3 islands with pads w/o vias 3
+   island: U_MUXA.10
+   island: U_MUXB.10
+  V4 (48.55,49.35) alone cuts: [['U_ESP32.10']]
+  V16 (59.35,38.65) alone cuts: [['U_MUXA.10']]
+  V59 (103.05,57.85) alone cuts: [['U_MUXB.10']]
+
+## MUX_S2 vias 3 islands with pads w/o vias 3
+   island: U_MUXA.9
+   island: U_MUXB.9
+  V11 (54.35,48.75) alone cuts: [['U_MUXA.9']]
+  V13 (54.45,66.75) alone cuts: [['U_ESP32.11']]
+  V58 (101.15,66.75) alone cuts: [['U_MUXB.9']]
+
+## PCA_OE vias 2 islands with pads w/o vias 2
+   island: J_PCA_CTRL.2
+  V46 (93.65,62.25) alone cuts: [['J_PCA_CTRL.2']]
+  V55 (99.85,56.95) alone cuts: [['J_PCA_CTRL.2']]
+
+## PCA_PWM0 vias 2 islands with pads w/o vias 2
+   island: R_PWM0.1
+  V5 (49.75,22.95) alone cuts: [['R_PWM0.1']]
+  V47 (94.15,47.15) alone cuts: [['J_PCA_A.1']]
+
+## PCA_PWM1 vias 2 islands with pads w/o vias 2
+   island: R_PWM1.1
+  V19 (64.05,18.85) alone cuts: [['J_PCA_A.2']]
+  V38 (87.95,37.95) alone cuts: [['J_PCA_A.2']]
+
+## PCA_PWM10 vias 2 islands with pads w/o vias 2
+   island: R_PWM10.1
+  V64 (111.95,47.55) alone cuts: [['J_PCA_B.5']]
+  V102 (137.05,72.15) alone cuts: [['J_PCA_B.5']]
+
+## PCA_PWM11 vias 2 islands with pads w/o vias 2
+   island: R_PWM11.1
+  V66 (115.85,44.15) alone cuts: [['R_PWM11.1']]
+  V103 (138.65,83.85) alone cuts: [['R_PWM11.1']]
+
+## PCA_PWM2 vias 2 islands with pads w/o vias 2
+   island: R_PWM2.1
+  V25 (74.75,19.25) alone cuts: [['R_PWM2.1']]
+  V40 (90.05,36.55) alone cuts: [['R_PWM2.1']]
+
+## PCA_PWM3 vias 2 islands with pads w/o vias 2
+   island: R_PWM3.1
+  V35 (87.25,21.25) alone cuts: [['R_PWM3.1']]
+  V43 (92.15,35.35) alone cuts: [['R_PWM3.1']]
+
+## PCA_PWM4 vias 2 islands with pads w/o vias 2
+   island: R_PWM4.1
+  V51 (96.05,23.05) alone cuts: [['R_PWM4.1']]
+  V52 (96.05,32.75) alone cuts: [['J_PCA_A.5']]
+
+## PCA_PWM5 vias 2 islands with pads w/o vias 2
+   island: R_PWM5.1
+  V56 (100.25,31.85) alone cuts: [['J_PCA_A.6']]
+  V60 (104.65,17.45) alone cuts: [['R_PWM5.1']]
+
+## PCA_PWM6 vias 2 islands with pads w/o vias 2
+   island: R_PWM6.1
+  V69 (117.45,27.95) alone cuts: [['R_PWM6.1']]
+  V78 (122.05,23.35) alone cuts: [['R_PWM6.1']]
+
+## PCA_PWM9 vias 2 islands with pads w/o vias 2
+   island: R_PWM9.1
+  V70 (117.65,41.65) alone cuts: [['R_PWM9.1']]
+  V100 (134.75,57.55) alone cuts: [['R_PWM9.1']]
+
+## V_BAT_PROT vias 2 islands with pads w/o vias 2
+   island: R_VBAT1.1
+  V2 (42.65,36.95) alone cuts: [['R_VBAT1.1']]
+  V3 (44.25,42.75) alone cuts: [['R_VBAT1.1']]

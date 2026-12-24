@@ -1,9 +1,9 @@
 // Humanoid kicker: Wi-Fi move player for the ESP32 (Arduino core 3.x) on the
-// Humanoid_vA_BuckModules carrier board (Rev A).
+// Humanoid_vB_BuckModules carrier board (Rev B).
 //
-// Servo PWM comes from a PCA9685 (0x40), wiper feedback from three ADS1115 (0x48/49/4A),
-// tilt from an MPU-6050 (0x68), all on one I2C bus (GPIO21/22). No extra libraries:
-// the three chips are driven with Wire directly.
+// Servo PWM comes from a PCA9685 (0x40) and tilt from an ADXL345 (0x53) on one I2C bus
+// (GPIO21/22). Wiper feedback comes through two 74HC4051 muxes into ADC1 (GPIO32/33).
+// No extra libraries: the chips are driven with Wire and analogReadMilliVolts directly.
 //
 // The laptop (field camera) sends one move at a time over UDP:  "<seq> <CMD> <arg>"
 // The robot answers "<seq> ACK" when it starts and "<seq> DONE" when it is back in READY,
@@ -13,7 +13,7 @@
 // moves), so Wi-Fi latency never affects the motion itself.
 //
 // Extra commands: STOP (freeze where you are), LIMP (servo outputs off),
-// RAW <0|1> (send raw ADS1115 counts in the telemetry, for calibration).
+// RAW <0|1> (send wiper millivolts at the ADC in the telemetry, for calibration).
 //
 // KICK can carry the kicking-leg strike pose from the ROS 2 leg IK node:
 //   "<seq> KICK 0 <hip_r> <knee_r> <ankle_r>"   (milliradians)
@@ -25,6 +25,7 @@
 #include <WiFiUdp.h>
 #include <Wire.h>
 #include <math.h>
+#include <stdarg.h>
 #include "config.h"
 #include "moves.h"
 
@@ -39,18 +40,23 @@ uint32_t playStartMs = 0, lastSeq = 0, lastTickUs = 0, lastTelMs = 0, lastStatMs
 uint32_t lastServoUs = 0, lastSlowMs = 0;
 bool limp = true, rawTelemetry = false;
 
-bool pcaOk = false, imuOk = false, adsOk[3] = {false, false, false};
-int32_t wiperRaw[N_CH];        // ADS1115 count per board channel (median of the last 3)
+bool pcaOk = false, imuOk = false;
+int32_t wiperMv[N_CH];         // ADC millivolts per board channel (median of the last 3)
 int32_t wiperHist[N_CH][3];    // last 3 samples per channel
-uint8_t adsPass = 0;           // full passes done (median needs 3)
-bool wipersReady = false;      // one full pass over all channels done
+uint8_t muxPass = 0;           // full passes done (median needs 3)
+bool wipersReady = false;      // three full passes over all channels done
 float pcaUsToTicks = 0;        // PCA9685 counts per microsecond of pulse
 float vbatAvg = -1, tiltDeg = 0;
 bool lowBat = false;
 uint32_t tiltOverSinceMs = 0;
+uint8_t pcaErrors = 0;          // failed servo writes in a row
+uint32_t lastPcaTryMs = 0;
+uint32_t playSeq = 0;           // command that started the current move
+char lastAnswer[48] = "";       // latest answer to lastSeq, sent again if the laptop repeats it
 
-float wiperToRad(int j, int32_t raw);
+float wiperToRad(int j, int32_t mv);
 void reply(const char* s);
+void answer(uint32_t seq, const char* fmt, ...);
 
 // ---------- I2C helpers ----------
 bool i2cWrite(uint8_t addr, uint8_t reg, const uint8_t* data, size_t n) {
@@ -76,6 +82,8 @@ bool i2cPresent(uint8_t addr) { Wire.beginTransmission(addr); return Wire.endTra
 #define PCA_LED0  0x06
 #define PCA_ALL_OFF_H 0xFD
 #define PCA_PRESCALE 0xFE
+#define PCA_MAX_ERRORS 5       // 50 ms of failed servo writes = lost
+#define PCA_RETRY_MS 1000
 
 bool pcaInit() {
   if (!i2cPresent(I2C_ADDR_PCA9685)) return false;
@@ -114,7 +122,8 @@ void writeServos() {
       buf[4 * c + 2] = off & 0xFF; buf[4 * c + 3] = (off >> 8) & 0x0F;
     }
   }
-  i2cWrite(I2C_ADDR_PCA9685, PCA_LED0, buf, sizeof(buf));
+  if (i2cWrite(I2C_ADDR_PCA9685, PCA_LED0, buf, sizeof(buf))) { pcaErrors = 0; return; }
+  if (++pcaErrors >= PCA_MAX_ERRORS) pcaOk = false;      // slowChecks() goes limp and retries the chip
 }
 
 void goLimp() {
@@ -124,75 +133,85 @@ void goLimp() {
 }
 
 void goActive() {                                        // start from where the joints really are
-  for (int j = 0; j < N_JOINTS; j++) cmdQ[j] = wiperToRad(j, wiperRaw[JOINT_CH[j]]);
+  for (int j = 0; j < N_JOINTS; j++) cmdQ[j] = wiperToRad(j, wiperMv[JOINT_CH[j]]);
   limp = false;
   writeServos();                                         // load targets first...
   digitalWrite(PIN_PCA_OE, LOW);                         // ...then enable the outputs
 }
 
-// ---------- ADS1115 wiper feedback (non-blocking) ----------
-// The three chips convert in parallel, one input each per round: 4 rounds of ~1.3 ms
-// read all 12 channels in about 6 ms.
-#define ADS_CONV 0x00
-#define ADS_CFG  0x01
-#define ADS_CONV_US 1400        // 860 SPS single shot is 1.16 ms, plus margin
-uint8_t adsRound = 0; bool adsBusy = false; uint32_t adsStartUs = 0;
+// ---------- 74HC4051 wiper feedback (non-blocking) ----------
+// Both muxes share the select lines, so one step gives channel n and channel n + 6.
+uint8_t muxCh = 0; bool muxSettling = false; uint32_t muxStepUs = 0;
 
-void adsPoll() {
-  if (!adsBusy) {
-    // OS=1 start, MUX=AINx vs GND, PGA +/-4.096 V, single shot, 860 SPS, comparator off
-    uint16_t cfg = 0x8000 | ((4 + adsRound) << 12) | (1 << 9) | (1 << 8) | (7 << 5) | 0x03;
-    uint8_t b[2] = {(uint8_t)(cfg >> 8), (uint8_t)cfg};
-    for (int c = 0; c < 3; c++) if (adsOk[c]) i2cWrite(ADS_ADDR[c], ADS_CFG, b, 2);
-    adsBusy = true; adsStartUs = micros();
+void muxSelect(uint8_t ch) {
+  digitalWrite(PIN_MUX_S0, ch & 1);
+  digitalWrite(PIN_MUX_S1, (ch >> 1) & 1);
+  digitalWrite(PIN_MUX_S2, (ch >> 2) & 1);
+}
+
+void storeWiper(int ch, int32_t mv) {
+  int32_t* h = wiperHist[ch];
+  h[0] = h[1]; h[1] = h[2]; h[2] = mv;
+  int32_t lo = min(h[0], min(h[1], h[2])), hi = max(h[0], max(h[1], h[2]));
+  wiperMv[ch] = h[0] + h[1] + h[2] - lo - hi;            // median of 3
+}
+
+void wiperPoll() {
+  uint32_t now = micros();
+  if (!muxSettling) {
+    if (now - muxStepUs < MUX_STEP_US) return;
+    muxSelect(muxCh);
+    muxStepUs = micros(); muxSettling = true;
     return;
   }
-  if (micros() - adsStartUs < ADS_CONV_US) return;
-  for (int c = 0; c < 3; c++) {
-    uint8_t b[2];
-    if (adsOk[c] && i2cRead(ADS_ADDR[c], ADS_CONV, b, 2)) {
-      int16_t v = (int16_t)((b[0] << 8) | b[1]);
-      int ch = c * 4 + adsRound;
-      int32_t* h = wiperHist[ch];
-      h[0] = h[1]; h[1] = h[2]; h[2] = v < 0 ? 0 : v;
-      int32_t lo = h[0] < h[1] ? h[0] : h[1], hi = h[0] < h[1] ? h[1] : h[0];
-      if (h[2] < lo) lo = h[2];
-      if (h[2] > hi) hi = h[2];
-      wiperRaw[ch] = h[0] + h[1] + h[2] - lo - hi;      // median of 3
-    }
-  }
-  adsBusy = false;
-  if (++adsRound >= 4) { adsRound = 0; if (adsPass < 3 && ++adsPass >= 3) wipersReady = true; }
+  if (now - muxStepUs < MUX_SETTLE_US) return;
+  storeWiper(muxCh, analogReadMilliVolts(PIN_MUXA_Z));
+  storeWiper(muxCh + MUX_CHANNELS, analogReadMilliVolts(PIN_MUXB_Z));
+  muxSettling = false;
+  if (++muxCh >= MUX_CHANNELS) { muxCh = 0; if (muxPass < 3 && ++muxPass >= 3) wipersReady = true; }
 }
 
-float wiperToRad(int j, int32_t raw) {
-  float span = WIPER_ADC_AT_HALF[j] - WIPER_ADC_AT_0[j];
-  return span == 0 ? 0 : 0.5f * (raw - WIPER_ADC_AT_0[j]) / span;
-}
-
-bool feedbackOk() {
-  if (!wipersReady) return false;
-  for (int j = 0; j < N_JOINTS; j++) if (!adsOk[JOINT_CH[j] / 4]) return false;
-  return true;
+float wiperToRad(int j, int32_t mv) {
+  float span = WIPER_MV_AT_HALF[j] - WIPER_MV_AT_0[j];
+  return span == 0 ? 0 : 0.5f * (mv - WIPER_MV_AT_0[j]) / span;
 }
 
 // First joint whose wiper reads outside the plausible window (loose wire), or -1.
 int badWiper() {
   for (int j = 0; j < N_JOINTS; j++) {
-    int32_t r = wiperRaw[JOINT_CH[j]];
-    if (r < WIPER_MIN_RAW || r > WIPER_MAX_RAW) return j;
+    int32_t mv = wiperMv[JOINT_CH[j]];
+    if (mv < WIPER_MIN_MV || mv > WIPER_MAX_MV) return j;
   }
   return -1;
 }
 
 // ---------- battery and IMU (50 Hz) ----------
 
+#define ADXL_DEVID       0x00
+#define ADXL_BW_RATE     0x2C
+#define ADXL_POWER_CTL   0x2D
+#define ADXL_DATA_FORMAT 0x31
+#define ADXL_DATAX0      0x32
+
 void imuInit() {
-  imuOk = i2cPresent(I2C_ADDR_MPU6050);
+  uint8_t id = 0;
+  imuOk = i2cRead(I2C_ADDR_ADXL345, ADXL_DEVID, &id, 1) && id == 0xE5;
   if (!imuOk) return;
-  i2cWrite8(I2C_ADDR_MPU6050, 0x6B, 0x00);               // wake up
-  i2cWrite8(I2C_ADDR_MPU6050, 0x1C, 0x00);               // accel +/-2 g
-  i2cWrite8(I2C_ADDR_MPU6050, 0x1A, 0x03);               // 44 Hz low-pass
+  i2cWrite8(I2C_ADDR_ADXL345, ADXL_BW_RATE, 0x0A);       // 100 Hz output, 50 Hz bandwidth
+  i2cWrite8(I2C_ADDR_ADXL345, ADXL_DATA_FORMAT, 0x0B);   // full resolution, +/-16 g
+  i2cWrite8(I2C_ADDR_ADXL345, ADXL_POWER_CTL, 0x08);     // measure
+}
+
+// Servos off, and tell the laptop which command it ended.
+void stopWithError(const char* why) {
+  uint32_t seq = playing ? playSeq : lastSeq;
+  goLimp(); answer(seq, "%s", why);
+}
+
+// A PCA9685 that lost power for a moment answers again, but sleeps with default registers.
+bool pcaAwake() {
+  uint8_t mode = 0;
+  return i2cRead(I2C_ADDR_PCA9685, PCA_MODE1, &mode, 1) && (mode & 0x30) == 0x20;   // awake, auto-increment
 }
 
 void slowChecks() {
@@ -202,18 +221,23 @@ void slowChecks() {
 
   float v = analogReadMilliVolts(PIN_VBAT_SENSE) / 1000.0f * VBAT_SCALE * VBAT_CAL;
   vbatAvg = vbatAvg < 0 ? v : vbatAvg + 0.02f * (v - vbatAvg);   // ~1 s average
+  if (pcaOk && now - lastPcaTryMs >= PCA_RETRY_MS) { lastPcaTryMs = now; pcaOk = pcaAwake(); }
+  if (!pcaOk) {                                          // chip or its wiring dropped out
+    if (!limp) stopWithError("ERR no_pca9685");
+    if (now - lastPcaTryMs >= PCA_RETRY_MS) { lastPcaTryMs = now; pcaErrors = 0; pcaOk = pcaInit(); }
+  }
   bool batSensed = vbatAvg > 2.0f;                       // below that: USB only, no pack
   lowBat = batSensed && vbatAvg < VBAT_LOW_V;
   if (batSensed && vbatAvg < VBAT_CUTOFF_V && !limp) {
-    char out[48]; snprintf(out, sizeof(out), "%lu ERR battery %.2f", (unsigned long)lastSeq, vbatAvg);
-    goLimp(); reply(out);
+    char why[24]; snprintf(why, sizeof(why), "ERR battery %.2f", vbatAvg);
+    stopWithError(why);
   }
 
   if (imuOk) {
     uint8_t b[6];
-    if (i2cRead(I2C_ADDR_MPU6050, 0x3B, b, 6)) {
+    if (i2cRead(I2C_ADDR_ADXL345, ADXL_DATAX0, b, 6)) {
       float a[3];
-      for (int i = 0; i < 3; i++) a[i] = (int16_t)((b[2 * i] << 8) | b[2 * i + 1]);
+      for (int i = 0; i < 3; i++) a[i] = (int16_t)((b[2 * i + 1] << 8) | b[2 * i]);   // low byte first
       float n = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
       if (n > 1) tiltDeg = acosf(constrain(IMU_UP_SIGN * a[IMU_UP_AXIS] / n, -1.0f, 1.0f)) * 57.2958f;
     }
@@ -221,15 +245,14 @@ void slowChecks() {
     if (tiltDeg > FALL_TILT_DEG && !limp) {
       if (!tiltOverSinceMs) tiltOverSinceMs = now;
       if (now - tiltOverSinceMs >= FALL_MS) {
-        char out[32]; snprintf(out, sizeof(out), "%lu ERR fell", (unsigned long)lastSeq);
-        goLimp(); reply(out);
+        stopWithError("ERR fell");
       }
     } else tiltOverSinceMs = 0;
 #endif
   }
 
   // status LED: solid = moving/holding, slow blink = limp, fast blink = low battery or a missing chip
-  bool fault = lowBat || !pcaOk || !feedbackOk();
+  bool fault = lowBat || !pcaOk || !wipersReady;
   digitalWrite(PIN_STAT_LED, fault ? (now / 100) & 1 : (!limp ? HIGH : (now / 500) & 1));
 }
 
@@ -282,6 +305,16 @@ void reply(const char* s) {
   udp.beginPacket(peerIp, peerPort); udp.print(s); udp.endPacket();
 }
 
+// Send "<seq> <text>" and remember it, so a resent command gets the same answer
+// (a refused move must never come back as DONE).
+void answer(uint32_t seq, const char* fmt, ...) {
+  char text[36], out[48];
+  va_list a; va_start(a, fmt); vsnprintf(text, sizeof(text), fmt, a); va_end(a);
+  snprintf(out, sizeof(out), "%lu %s", (unsigned long)seq, text);
+  if (seq == lastSeq) memcpy(lastAnswer, out, sizeof(out));
+  reply(out);
+}
+
 void handlePacket() {
   int len = udp.parsePacket();
   if (len <= 0) return;
@@ -290,26 +323,26 @@ void handlePacket() {
   unsigned long seq; char cmd[16] = ""; int arg = 0, ikHip = 0, ikKnee = 0, ikAnkle = 0;
   int nf = sscanf(buf, "%lu %15s %d %d %d %d", &seq, cmd, &arg, &ikHip, &ikKnee, &ikAnkle);
   if (nf < 2) return;
-  char out[48];
-  if (seq == lastSeq) {                         // laptop resent because our ACK got lost
-    snprintf(out, sizeof(out), "%lu %s", seq, playing ? "ACK" : "DONE"); reply(out); return;
+  if (seq == lastSeq) {                         // laptop resent because our answer got lost
+    if (lastAnswer[0]) reply(lastAnswer);
+    return;
   }
-  lastSeq = seq;
-  if (!strcmp(cmd, "STOP")) { playing = nullptr; snprintf(out, sizeof(out), "%lu DONE", seq); reply(out); return; }
-  if (!strcmp(cmd, "LIMP")) { goLimp(); snprintf(out, sizeof(out), "%lu DONE", seq); reply(out); return; }
-  if (!strcmp(cmd, "RAW"))  { rawTelemetry = arg != 0; snprintf(out, sizeof(out), "%lu DONE", seq); reply(out); return; }
-  if (!strcmp(cmd, "WAIT")) { snprintf(out, sizeof(out), "%lu DONE", seq); reply(out); return; }
+  lastSeq = seq; lastAnswer[0] = 0;
+  if (!strcmp(cmd, "STOP")) { playing = nullptr; answer(seq, "DONE"); return; }
+  if (!strcmp(cmd, "LIMP")) { goLimp(); answer(seq, "DONE"); return; }
+  if (!strcmp(cmd, "RAW"))  { rawTelemetry = arg != 0; answer(seq, "DONE"); return; }
+  if (!strcmp(cmd, "WAIT")) { answer(seq, "DONE"); return; }
   const Move* m = findMove(cmd, arg);
-  if (!m) { snprintf(out, sizeof(out), "%lu ERR unknown %s %d", seq, cmd, arg); reply(out); return; }
-  if (playing) { snprintf(out, sizeof(out), "%lu ERR busy", seq); reply(out); return; }
-  if (!pcaOk) { snprintf(out, sizeof(out), "%lu ERR no_pca9685", seq); reply(out); return; }
-  if (limp && !feedbackOk()) { snprintf(out, sizeof(out), "%lu ERR no_wiper_feedback", seq); reply(out); return; }
-  if (limp && badWiper() >= 0) { snprintf(out, sizeof(out), "%lu ERR bad_wiper joint %d", seq, badWiper()); reply(out); return; }
-  if (lowBat) { snprintf(out, sizeof(out), "%lu ERR low_battery %.2f", seq, vbatAvg); reply(out); return; }
+  if (!m) { answer(seq, "ERR unknown %s %d", cmd, arg); return; }
+  if (playing) { answer(seq, "ERR busy"); return; }
+  if (!pcaOk) { answer(seq, "ERR no_pca9685"); return; }
+  if (limp && !wipersReady) { answer(seq, "ERR no_wiper_feedback"); return; }
+  if (limp && badWiper() >= 0) { answer(seq, "ERR bad_wiper joint %d", badWiper()); return; }
+  if (lowBat) { answer(seq, "ERR low_battery %.2f", vbatAvg); return; }
   if (nf == 6 && !strcmp(cmd, "KICK")) m = kickWithStrike(m, ikHip, ikKnee, ikAnkle);  // not while busy
   if (limp) goActive();
-  playing = m; playStartMs = millis();
-  snprintf(out, sizeof(out), "%lu ACK", seq); reply(out);
+  playing = m; playSeq = seq; playStartMs = millis();
+  answer(seq, "ACK");
 }
 
 void tick() {
@@ -327,12 +360,12 @@ void tick() {
       cmdQ[j] += e > lim ? lim : (e < -lim ? -lim : e);
     }
     if (t >= playing->keys[playing->n - 1].t_ms) {
-      char out[32]; snprintf(out, sizeof(out), "%lu DONE", (unsigned long)lastSeq); reply(out);
       playing = nullptr;
+      answer(playSeq, "DONE");
     }
   }
   // The PCA9685 only puts out a new pulse every 20 ms, so 100 Hz updates are plenty
-  // and keep the I2C bus free for the ADS1115 reads.
+  // and keep the loop free for the wiper reads.
   if (now - lastServoUs >= 10000UL) { lastServoUs = now; writeServos(); }
 }
 
@@ -343,9 +376,9 @@ void telemetry() {
     lastTelMs = ms;
     char out[160]; int n = snprintf(out, sizeof(out), "TEL %lu", (unsigned long)ms);
     for (int j = 0; j < N_JOINTS && n < (int)sizeof(out) - 10; j++) {
-      int32_t raw = wiperRaw[JOINT_CH[j]];
-      n += rawTelemetry ? snprintf(out + n, sizeof(out) - n, " %ld", (long)raw)
-                        : snprintf(out + n, sizeof(out) - n, " %.3f", wiperToRad(j, raw));
+      int32_t mv = wiperMv[JOINT_CH[j]];
+      n += rawTelemetry ? snprintf(out + n, sizeof(out) - n, " %ld", (long)mv)
+                        : snprintf(out + n, sizeof(out) - n, " %.3f", wiperToRad(j, mv));
     }
     reply(out);
   }
@@ -361,22 +394,27 @@ void telemetry() {
 void setup() {
   pinMode(PIN_PCA_OE, OUTPUT); digitalWrite(PIN_PCA_OE, HIGH);   // servos stay off until the first move
   pinMode(PIN_STAT_LED, OUTPUT); digitalWrite(PIN_STAT_LED, LOW);
+  pinMode(PIN_MUX_S0, OUTPUT); pinMode(PIN_MUX_S1, OUTPUT); pinMode(PIN_MUX_S2, OUTPUT);
+  muxSelect(0);
   Serial.begin(115200);
   analogReadResolution(12); analogSetPinAttenuation(PIN_VBAT_SENSE, ADC_11db);
+  analogSetPinAttenuation(PIN_MUXA_Z, ADC_11db); analogSetPinAttenuation(PIN_MUXB_Z, ADC_11db);
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_HZ);
   pcaOk = pcaInit();
-  for (int c = 0; c < 3; c++) adsOk[c] = i2cPresent(ADS_ADDR[c]);
   imuInit();
-  Serial.printf("I2C: PCA9685 0x40 %s | ADS1115 0x48 %s, 0x49 %s, 0x4A %s | MPU-6050 0x68 %s\n",
-                pcaOk ? "ok" : "MISSING", adsOk[0] ? "ok" : "MISSING", adsOk[1] ? "ok" : "MISSING",
-                adsOk[2] ? "ok" : "MISSING", imuOk ? "ok" : "MISSING");
+  Serial.printf("I2C: PCA9685 0x40 %s | ADXL345 0x53 %s\n", pcaOk ? "ok" : "MISSING", imuOk ? "ok" : "MISSING");
 
+  bool joined = false;
   if (strlen(WIFI_SSID)) {
     WiFi.mode(WIFI_STA); WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    while (WiFi.status() != WL_CONNECTED) { delay(250); Serial.print("."); }
-    Serial.printf("\njoined %s, ip %s\n", WIFI_SSID, WiFi.localIP().toString().c_str());
-  } else {
+    uint32_t t0 = millis();                     // servos are still off, so waiting here is safe
+    while (WiFi.status() != WL_CONNECTED && millis() - t0 < WIFI_JOIN_MS) { delay(250); Serial.print("."); }
+    joined = WiFi.status() == WL_CONNECTED;
+    if (joined) Serial.printf("\njoined %s, ip %s\n", WIFI_SSID, WiFi.localIP().toString().c_str());
+    else { Serial.printf("\n%s not found\n", WIFI_SSID); WiFi.disconnect(true); WiFi.mode(WIFI_AP); }
+  }
+  if (!joined) {
     WiFi.softAP(AP_SSID, AP_PASSWORD);
     Serial.printf("access point %s, ip %s\n", AP_SSID, WiFi.softAPIP().toString().c_str());
   }
@@ -387,7 +425,7 @@ void setup() {
 
 void loop() {
   handlePacket();
-  adsPoll();
+  wiperPoll();
   tick();
   slowChecks();
   telemetry();

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Servo zero</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#18202a;--dim:#5b6675;--line:#d5dae1;--go:#1257c4;--ok:#1b7a3d;--bad:#c1271d}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1c222b;--ink:#e9edf2;--dim:#9aa6b5;--line:#35404d;--go:#6ea8ff;--ok:#5fcf87;--bad:#ff7a6e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:1;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;max-width:680px;margin:auto}
+.bar b{flex:1}a{color:var(--go)}
+main{max-width:680px;margin:auto;padding:14px}
+#msg{max-width:680px;margin:8px auto 0;font-size:15px;min-height:2.8em}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.stop{background:#c1271d;border-color:#c1271d;color:#fff;font-weight:600}
+.main{border-color:var(--go);color:var(--go);font-weight:600}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.map h2{font-size:14px;margin:0;color:var(--dim);font-weight:600}
+.map button{text-align:left;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.map small{color:var(--dim)}
+.map button.on small{color:var(--ok);font-weight:600}
+.map button[aria-pressed=true]{border:2px solid var(--go)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+h3{margin:0 0 2px;font-size:19px}
+p{margin:6px 0}.dim{color:var(--dim);font-size:14px}
+ol{list-style:none;margin:0;padding:0}
+li{border-top:1px solid var(--line);padding:12px 0}
+li:last-child{padding-bottom:0}
+li strong::after{content:"";margin-left:6px;color:var(--ok)}
+li.done strong::after{content:"\2713 done"}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.nudge{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.nudge button{padding:8px 0}
+.go{align-items:center}.go input{font:inherit;min-height:44px;color:var(--ink);background:var(--card)}
+#slide{flex:1 1 180px;accent-color:var(--go)}#ang{width:84px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.read{font-variant-numeric:tabular-nums}
+textarea{width:100%;height:190px;font:12px/1.5 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre}
+</style></head><body>
+<header><div class="bar"><b>Servo zero</b><a href="/setup">Stand and limits</a><a href="/legs">Leg movement</a><a href="/moves">Moves</a><a href="/settings">Settings</a><span id="bat" class="read">connecting</span><button class="stop" id="off">All servos off</button></div>
+<div id="msg" role="status">Hold the robot on a stand before you turn a servo on.</div></header>
+<main>
+<div class="map" id="map"></div>
+<section>
+<h3 id="name"></h3><p class="read dim" id="read"></p>
+<ol>
+<li><strong>Power</strong><div class="row"><button class="main" id="pwr"></button><button data-c="test">Test servo and wiper</button></div></li>
+<li><strong>Move to an angle</strong>
+<p class="dim">Servo angle, 0 to 180&deg;; 90&deg; is the saved standing pose, or the middle of the servo while no pose is saved. Moves slowly. This does not change the saved pose.</p>
+<div class="row go"><input type="range" id="slide" min="0" max="180" step="1" value="90" aria-label="Servo angle"><input type="number" id="ang" min="0" max="180" step="0.5" value="90" aria-label="Servo angle in degrees"><button class="main" id="go">Go</button><button id="go90">Go to 90&deg;</button></div></li>
+<li id="s1"><strong>Set the zero</strong>
+<p class="dim">New servo: take the horn off, press Middle, refit the horn as close to the pose as the teeth allow, then trim.</p>
+<p id="pose"></p>
+<div class="nudge"><button data-n="-50">-5&deg;</button><button data-n="-10">-1&deg;</button><button data-n="-5">-0.5&deg;</button><button data-n="5">+0.5&deg;</button><button data-n="10">+1&deg;</button><button data-n="50">+5&deg;</button></div>
+<div class="row"><button data-c="mid">Middle (1500 us)</button><button data-c="zero">Go to saved zero</button><button class="main" data-c="save">Save as zero</button></div>
+<p class="dim" id="hint"></p></li>
+<li id="s2"><strong>Check the direction</strong><p id="dir"></p>
+<div class="row"><button data-c="probe">Move 17&deg;</button><button data-c="dirok">It moved that way</button><button data-c="flip">Wrong way, reverse it</button></div></li>
+<li id="s4"><strong>Measure the wiper</strong><p class="dim">Moves to zero, a few degrees away and back.</p>
+<div class="row"><button data-c="wiper">Measure</button></div></li>
+</ol></section>
+<section><h3>Standing pose</h3><p class="dim">Moves every joint with a saved zero to 0&deg; together, slowly. Keep this page open: servos switch off 30 s after it closes.</p>
+<div class="row"><button class="main" id="stand">Go to standing pose</button></div></section>
+<section><h3>Lines for config.h</h3><p class="dim">Replace the same four arrays in humanoid_kicker_esp32/config.h.</p>
+<textarea id="cfg" readonly aria-label="Lines for config.h"></textarea>
+<div class="row"><button id="copy">Copy</button><button id="reset">Clear all saved values</button></div></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const KIND=["hip","knee","ankle","shoulder","elbow"], CH=[0,6,1,7,2,8,3,9,4,10];
+const POSE=["Thigh points straight down, in line with the body.","Shin in line with the thigh, leg fully straight.","Sole square to the shin, flat on the floor.","Upper arm hangs straight down.","Forearm in line with the upper arm."];
+const DIR=["The leg should swing backward.","The knee should bend, shin going backward.","The toes should point down.","The arm should swing backward.","The elbow should bend, forearm going forward."];
+let sel=0,st=null,busy=false,doneKey="",fails=0,note="",noteEnd=0;
+// The board counts 90 degrees as 1500 us. This page counts 90 as the saved pose: the difference is off(s).
+const off=s=>s.done&1?(s.c-1500)/(s.ud??2000/180):0;
+const servoDeg=s=>(s.sd??90+(s.us-1500)*180/2000)-off(s);
+function setAng(v){$("slide").value=$("ang").value=v}
+function goTo(v){if(!(v>=0&&v<=180)){$("msg").textContent="Enter a servo angle from 0 to 180 degrees.";return}const s=st&&st.j[sel];if(!s)return;
+ const raw=Math.round((v+off(s))*10);if(raw<0||raw>1800){note=`${label(sel)} not moved: with this pose it reaches ${Math.max(0,Math.ceil(-off(s)))} to ${Math.min(180,Math.floor(180-off(s)))} degrees.`;noteEnd=Date.now()+5000;draw();return}
+ setAng(v);cmd("goto",sel,raw)}
+const label=j=>(j%2?"Right ":"Left ")+KIND[j>>1];
+// The board's messages name its own angle; show the same angle as the rest of this page.
+const boardMsg=m=>{const t=m[0].toUpperCase()+m.slice(1),j=[...Array(10).keys()].find(j=>t.startsWith(label(j)));
+ return j==null?t:t.replace(/(servo angle )([\d.]+)|([\d.]+)( degrees is outside)/,(_,a,v,w,z)=>a?a+(v-off(st.j[j])).toFixed(1):(w-off(st.j[j])).toFixed(1)+z)};
+const map=$("map"),btn=[];
+for(const t of ["Robot's left","Robot's right"]){const h=document.createElement("h2");h.textContent=t;map.append(h)}
+for(let j=0;j<10;j++){const b=document.createElement("button"),s=document.createElement("span"),m=document.createElement("small");
+ s.textContent=KIND[j>>1][0].toUpperCase()+KIND[j>>1].slice(1);b.append(s,m);b.onclick=()=>{sel=j;const s=st&&st.j[j];setAng(s&&s.on?Math.round(servoDeg(s)):90);draw()};map.append(b);btn.push(b)}
+async function req(url,opt){const a=new AbortController(),t=setTimeout(()=>a.abort(),2500);
+ try{const r=await fetch(url,{...opt,signal:a.signal});if(!r.ok)throw await r.text();return r}finally{clearTimeout(t)}}
+function lost(e){if(++fails<3)return;st=null;$("bat").textContent="no connection";$("msg").textContent=typeof e=="string"?e:"The server on the PC is not answering. Start zero_server.py again.";draw()}
+async function cmd(c,j=sel,v=0){try{st=await(await req(`/cmd?c=${c}&j=${j}&v=${v}`,{method:"POST"})).json();fails=0;draw()}
+ catch(e){$("msg").textContent=c=="off"?"The off command got no answer. Use the power switch.":"No answer. Try again."}}
+async function poll(){if(!busy){busy=true;try{st=await(await req("/state")).json();fails=0;draw()}catch(e){lost(e)}busy=false}setTimeout(poll,250)}
+async function loadCfg(){try{$("cfg").value=await(await req("/config")).text()}catch(e){doneKey=""}}
+function draw(){
+ btn.forEach((b,j)=>{b.setAttribute("aria-pressed",j==sel);const s=st&&st.j[j];b.classList.toggle("on",!!(s&&s.on));
+  b.lastChild.textContent=(s&&s.on?"on, ":"")+(s?[1,2,4].filter(k=>s.done&k).length+"/3, ":"")+(s&&s.use===0?"disabled, ":"")+"SRV"+(s?s.ch??CH[j]:CH[j])});
+ $("name").textContent=label(sel)+", header J_SRV"+(st?st.j[sel].ch??CH[sel]:CH[sel]);
+ $("pose").textContent=POSE[sel>>1];$("dir").textContent=DIR[sel>>1];
+ const s=st&&st.j[sel],run=st&&st.job>=0;
+ document.querySelectorAll("[data-c],[data-n]").forEach(b=>b.disabled=!s||run||(!s.on&&!["dirok","flip"].includes(b.dataset.c)));
+ for(const id of ["slide","ang","go","go90"])$(id).disabled=!s||run||!s.on;
+ $("pwr").disabled=!s||(run&&!s.on);$("stand").disabled=$("reset").disabled=!s||run;
+ if(!s)return;
+ $("pwr").textContent=s.on?"Turn off":"Turn on";
+ $("bat").textContent=st.vbat<2?"no battery":st.vbat.toFixed(1)+" V";
+ $("msg").textContent=Date.now()<noteEnd?note:boardMsg(st.msg);
+ $("read").textContent=(s.on?`servo angle ${servoDeg(s).toFixed(1)}\u00b0 (${s.us} us), ${s.deg.toFixed(1)}\u00b0 from zero`:"off")+`, saved zero ${s.c} us, wiper ${s.mv<0?"no signal":`${s.mv} mV, about ${Math.round(s.wd-off(s))}\u00b0`}`;
+ $("s1").classList.toggle("done",!!(s.done&1));$("s2").classList.toggle("done",!!(s.done&2));$("s4").classList.toggle("done",!!(s.done&4));
+ $("hint").textContent=s.done&1&&Math.abs(s.c-1500)>90?"This zero is more than half a horn tooth from the middle. Moving the horn by one tooth gives more travel.":"";
+ const k=JSON.stringify(st.j.map(x=>[x.c,x.dir,x.done]));if(k!=doneKey){doneKey=k;loadCfg()}
+}
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>cmd(b.dataset.c));
+document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>cmd("nudge",sel,b.dataset.n));
+$("slide").oninput=()=>$("ang").value=$("slide").value;
+$("ang").oninput=()=>$("slide").value=$("ang").value;
+$("ang").onkeydown=e=>{if(e.key=="Enter")goTo($("ang").valueAsNumber)};
+$("go").onclick=()=>goTo($("ang").valueAsNumber);$("go90").onclick=()=>goTo(90);
+$("off").onclick=()=>cmd("off");
+$("pwr").onclick=()=>{const s=st.j[sel];if(s.on)return cmd("offone");
+ if(s.mv<0&&!confirm("No wiper signal, so the servo will jump to its saved zero. Is the horn off or the joint free to move?"))return;cmd("on",sel,1)};
+$("stand").onclick=()=>{if(confirm("Move all joints with a saved zero to the standing pose?"))cmd("stand")};
+$("reset").onclick=()=>{if(confirm("Clear the saved zeros, directions and wiper values of all joints?"))cmd("reset")};
+$("copy").onclick=()=>{$("cfg").select();document.execCommand("copy");$("copy").textContent="Copied";setTimeout(()=>$("copy").textContent="Copy",1500)};
+draw();poll();
+</script></body></html>

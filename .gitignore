@@ -14,10 +14,12 @@ log/
 
 # Local calibration & temporary media renders
 vision/camera.yml
+wifi_secrets.h
 *.mp4
 *.gif
 !docs/media/*.mp4
 !docs/media/*.gif
+!demo/media/*.mp4
 
 # Editor & OS artifacts
 .vscode/

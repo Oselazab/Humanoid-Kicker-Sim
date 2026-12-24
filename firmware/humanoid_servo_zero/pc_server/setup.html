@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stand and limits</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#18202a;--dim:#5b6675;--line:#d5dae1;--go:#1257c4;--ok:#1b7a3d;--bad:#c1271d}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1c222b;--ink:#e9edf2;--dim:#9aa6b5;--line:#35404d;--go:#6ea8ff;--ok:#5fcf87;--bad:#ff7a6e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:1;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;max-width:860px;margin:auto}
+.bar b{flex:1}a{color:var(--go)}
+main{max-width:860px;margin:auto;padding:14px}
+#msg{max-width:860px;margin:8px auto 0;font-size:15px;min-height:2.8em}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.off{background:#c1271d;border-color:#c1271d;color:#fff;font-weight:600}
+.main{border:2px solid var(--go);color:var(--go);font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 2px;font-size:19px}h3{margin:14px 0 2px;font-size:16px}p{margin:6px 0}.dim{color:var(--dim);font-size:14px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.row label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}input[type=number]{width:84px}
+.j{display:grid;grid-template-columns:minmax(150px,1fr) auto;gap:4px 12px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.j small{display:block;color:var(--dim);font-variant-numeric:tabular-nums}
+.nudge{display:flex;gap:6px}.nudge button{padding:8px 0;flex:1 1 40px;min-width:0;width:52px}
+.pick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.pick button{text-align:left;padding:6px 10px;line-height:1.25}.pick small{display:block;color:var(--dim)}
+.pick button[aria-pressed=true]{border:2px solid var(--go)}
+@media(max-width:560px){.pick{grid-template-columns:1fr 1fr}.j{grid-template-columns:1fr}}
+input.tick{min-height:0;width:20px;height:20px;vertical-align:-4px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="bar"><b>Stand and limits</b><a href="/">Servo zero</a><a href="/legs">Leg movement</a><a href="/moves">Moves</a><a href="/settings">Settings</a><span id="bat">connecting</span><button class="off" id="off">All servos off</button></div>
+<div id="msg" role="status">Hold the robot on a stand with both feet off the ground.</div></header>
+<main>
+<section><h2>1. Stand straight</h2>
+<p class="dim">Turns the joints on one after another and moves them slowly to straight. Adjust each joint until the whole robot stands straight, then save.</p>
+<div class="row"><button class="main" id="stand">Move to standing straight</button><button class="main" id="save">The robot is straight, save</button></div>
+<div id="list"></div></section>
+<section><h2>2. Limits of each joint</h2>
+<p class="dim">Move the joint in small steps until it almost touches, then save. The limit is stored a little (2&deg; unless changed in Settings) before that point, and no movement goes past it. After moving a horn on its teeth, clear the limits of that joint.</p>
+<div class="pick" id="pick"></div>
+<h3 id="name"></h3>
+<p id="read" class="dim"></p>
+<div id="dir"><p id="dirq"></p><div class="row"><button class="main" data-c="probe">Move 17&deg;</button><button data-c="dirok">Yes, that way</button><button data-c="flip">No, reverse it</button></div></div>
+<div id="lims">
+<div class="row" id="jogs"></div>
+<div class="row"><button class="main" id="lo"></button><button class="main" id="hi"></button></div>
+<div class="row"><button data-c="zero">Back to straight</button><button id="clr">Clear limits</button><button id="sweep">Test this joint</button></div></div>
+<div class="row"><button id="pwr"></button></div></section>
+<section><h2>3. Test the movements</h2>
+<p class="dim">Joint test: each joint goes to both limits and back, one at a time. Keep the arms and legs free.</p>
+<div class="row"><button class="main" id="all">Test all joints</button><button id="stopall" hidden>Stop after this joint</button></div>
+<div id="res"></div>
+<h3>Moves from the simulation</h3>
+<p class="dim">Slowly, with the feet off the ground. A move that needs more than a saved limit is made smaller or refused.</p>
+<div class="row"><label>Speed, % <input type="number" id="v" min="2" max="100" value="5"></label><button id="legson">Power both legs</button><button id="legstop">Stop</button></div>
+<div class="row" id="moves"></div></section>
+<section><h2>4. Servos in use</h2>
+<p class="dim">Untick a joint without a working servo: it is never powered and the tests leave it out. Choose the header its servo is plugged into. After fitting another servo, save its straight position, direction and limits again.</p>
+<div id="uses"></div></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const KIND=["hip","knee","ankle","shoulder","elbow"],CH=[0,6,1,7,2,8,3,9,4,10];
+const POSE=["thigh in line with the body","shin in line with the thigh","sole square to the shin","arm straight down","forearm in line with the upper arm"];
+const DIRQ=["Did the leg swing backward?","Did the knee bend, shin going backward?","Did the toes point down?","Did the arm swing backward?","Did the elbow bend, forearm going forward?"];
+const NEG=["forward","straight","toes up","forward","bent"],POS=["backward","bent","toes down","backward","straight"];   // negative and positive joint angle
+const CAD=["In the CAD the thigh touches the servo case about 20\u00b0 forward.","The knee should stop at straight and must not bend forward.","In the CAD the ankle touches at about 33\u00b0 each way.","",""];
+const MOVES=[["ready","Crouch (READY)"],["step","Short steps"],["walk","Walk, 2 steps"],["turn_l","Turn left"],["turn_r","Turn right"],["kick","Standing kick"],["fixkick","Kick on the stand"]];
+const ALL=[...Array(10).keys()];
+let st=null,sel=0,busy=false,fails=0,running="",queue=null;const res={},rows=[],picks=[],uses=[];
+const label=j=>(j%2?"Right ":"Left ")+KIND[j>>1],cap=s=>s[0].toUpperCase()+s.slice(1);
+function mk(t,p,text){const e=document.createElement(t);if(text!=null)e.textContent=text;p.append(e);return e}
+for(let j=0;j<10;j++){const d=mk("div",$("list"));d.className="j";const l=mk("div",d,label(j)),s=mk("small",l),n=mk("div",d);n.className="nudge";
+ const b=[-50,-10,-5,5,10,50].map(v=>{const x=mk("button",n,(v>0?"+":"\u2212")+Math.abs(v/10)+"\u00b0");x.setAttribute("aria-label",`${label(j)} ${v/10} degrees`);x.onclick=()=>cmd("nudge",j,v);return x});rows.push({d,s,b});
+ const u=mk("div",$("uses"));u.className="j";const t=mk("label",u),c=mk("input",t);c.type="checkbox";c.className="tick";t.append(" "+label(j));const h=mk("select",u);h.setAttribute("aria-label",`${label(j)} header`);
+ for(let n=0;n<12;n++)mk("option",h,`J_SRV${n}`).value=n;c.onchange=()=>cmd("use",j,c.checked?1:0);h.onchange=()=>cmd("chan",j,h.value);uses.push({c,h})}
+for(const side of [0,1])for(let k=0;k<5;k++){const j=2*k+side,b=mk("button",$("pick"),label(j)),s=mk("small",b);b.onclick=()=>{sel=j;draw()};picks[j]={b,s}}
+for(const v of [-100,-50,-10,10,50,100]){const b=mk("button",$("jogs"));b.dataset.v=v;b.onclick=()=>cmd("nudge",sel,v)}
+for(const [m,t] of MOVES){const b=mk("button",$("moves"),t);b.dataset.m=m;b.onclick=()=>{if(+$("v").value>25&&!confirm("Speed is above 25 %. Is the robot firmly on its stand, with nothing near the legs?"))return;leg(m)}}
+async function req(url,opt){const a=new AbortController(),t=setTimeout(()=>a.abort(),2500);
+ try{const r=await fetch(url,{...opt,signal:a.signal});if(!r.ok)throw await r.text();return r}finally{clearTimeout(t)}}
+function lost(e){if(++fails<3)return;st=null;queue=null;$("bat").textContent="no connection";$("msg").textContent=typeof e=="string"?e:"The server on the PC is not answering. Start zero_server.py again.";draw()}
+const norm=s=>{s.j.forEach((x,j)=>{x.use??=1;x.ch??=CH[j]});return s};   // a sketch from before section 4 does not send these
+async function cmd(c,j=sel,v=0){try{st=norm(await(await req(`/cmd?c=${c}&j=${j}&v=${v}`,{method:"POST"})).json());fails=0;draw();return st}
+ catch(e){$("msg").textContent=c=="off"?"The off command got no answer. Use the power switch.":"No answer. Try again.";return null}}
+async function leg(m){const q=new URLSearchParams({m,leg:m=="fixkick"?1:2,x:0,h:0,n:1,v:$("v").value||5,hip:80});   // the board lowers hip to the saved limits
+ try{const r=await(await req("/leg?"+q,{method:"POST"})).json();running=r.run;$("msg").textContent=cap(r.msg)}catch(e){$("msg").textContent="No answer. Try again."}}
+async function poll(){if(!busy){busy=true;try{const s=await(await req("/state")).json(),l=await(await req("/leg")).json();st=norm(s);running=l.run;fails=0;draw()}catch(e){lost(e)}busy=false}setTimeout(poll,250)}
+const deg=v=>v==null?"not set":(v>0?"+":"")+Math.round(v)+"\u00b0",both=s=>s.lim[0]!=null&&s.lim[1]!=null;
+function draw(){
+ const run=!st||st.job>=0||st.stand||!!running||!!queue;
+ rows.forEach((r,j)=>{const s=st&&st.j[j];r.d.hidden=!!s&&!s.use;r.s.textContent=!s?"":(s.on?`on, ${s.deg>0?"+":""}${s.deg.toFixed(1)}\u00b0 from saved`:"off")+(s.done&1?", saved":", not saved")+(s.mv<0?", no feedback":"");r.b.forEach(b=>b.disabled=run||!s.on)});
+ uses.forEach((u,j)=>{const s=st&&st.j[j];u.c.disabled=u.h.disabled=run||s.on;if(s){u.c.checked=!!s.use;if(document.activeElement!=u.h)u.h.value=s.ch}});
+ if(st&&!st.j[sel].use)sel=ALL.find(j=>st.j[j].use)??0;
+ picks.forEach((p,j)=>{const s=st&&st.j[j];p.b.disabled=!!s&&!s.use;p.b.setAttribute("aria-pressed",j==sel);p.s.textContent=!s?"":!s.use?"disabled":both(s)?`${deg(s.lim[0])} to ${deg(s.lim[1])}`:!(s.done&1)?"zero missing":!(s.done&2)?"direction missing":"limits missing";p.s.className=s&&both(s)?"ok":""});
+ const s=st&&st.j[sel],k=sel>>1;
+ $("name").textContent=`${label(sel)} (J_SRV${st?st.j[sel].ch:CH[sel]})`;
+ for(const id of ["stand","all","legson","clr","sweep"])$(id).disabled=run;
+ $("save").disabled=run||!st.j.some(x=>x.on)||st.j.some(x=>x.on&&x.move);$("pwr").disabled=run;$("legstop").disabled=!running;
+ $("stopall").hidden=!queue;
+ document.querySelectorAll("[data-m]").forEach(b=>b.disabled=run||st.j.slice(0,6).some(x=>!x.on));
+ if(!s)return;
+ const zero=!!(s.done&1),dir=!!(s.done&2);
+ $("dir").hidden=!zero||dir;$("lims").hidden=!zero||!dir;$("dirq").textContent=`Press Move 17\u00b0 and watch. ${DIRQ[k]}`;
+ $("read").textContent=!zero?"Save the standing pose in step 1 first.":`${s.on?`Now at ${s.deg.toFixed(1)}\u00b0.`:"Off."} Limits: ${NEG[k]} ${deg(s.lim[0])}, ${POS[k]} ${deg(s.lim[1])}. ${CAD[k]}`;
+ document.querySelectorAll("#dir button,#jogs button,[data-c=zero]").forEach(b=>b.disabled=run||!s.on);
+ document.querySelectorAll("#jogs button").forEach(b=>{const v=+b.dataset.v;b.textContent=`${v<0?NEG[k]:POS[k]} ${Math.abs(v/10)}\u00b0`});
+ $("lo").textContent=`Save as "${NEG[k]}" limit`;$("hi").textContent=`Save as "${POS[k]}" limit`;
+ $("lo").disabled=run||!s.on||s.move||s.deg>0.5;$("hi").disabled=run||!s.on||s.move||s.deg<-0.5;
+ $("clr").disabled=run||(s.lim[0]==null&&s.lim[1]==null);$("sweep").disabled=run||!s.on||!both(s);
+ $("pwr").textContent=s.on?`Turn the ${label(sel).toLowerCase()} off`:`Turn the ${label(sel).toLowerCase()} on`;
+ $("bat").textContent=st.vbat<2?"no supply":st.vbat.toFixed(1)+" V";$("bat").className=st.vbat>13.5||st.vbat<9.9?"bad":"";
+ $("msg").textContent=cap(st.msg);
+}
+// Joint test: one joint after another; the board reports each result in its message.
+function result(j,t){res[j]=t;const d=$("res");d.replaceChildren();for(const k in res){const p=mk("p",d,cap(res[k]));p.className=/FAILED|not tested/.test(res[k])?"bad":/ OK/.test(res[k])?"ok":""}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(q,done){for(;;){await sleep(200);if(queue!==q||!st)throw 0;if(done())return}}   // st is refreshed by poll()
+async function testAll(q){
+ try{for(const j of q.todo){if(q.stop)break;
+  const was=st.j[j].on;
+  if(!was&&(!await cmd("on",j,1)||!st.j[j].on)){result(j,`${label(j)} not tested: ${st?st.msg:"no answer"}`);break}
+  await until(q,()=>!st.j[j].move);
+  if(!await cmd("sweep",j)||st.job<0)result(j,`${label(j)} not tested: ${st?st.msg:"no answer"}`);
+  else{await until(q,()=>st.job<0);result(j,st.j[j].on?st.msg:`${label(j)} not tested: ${st.msg}`);if(!st.j[j].on)break}
+  if(!was)await cmd("offone",j)}}
+ catch(e){if(e!==0)throw e;result("x","Test stopped before the end; the remaining joints were not tested")}
+ if(queue===q)queue=null;draw()}
+$("all").onclick=()=>{const used=ALL.filter(j=>st.j[j].use),todo=used.filter(j=>both(st.j[j])),miss=used.filter(j=>!both(st.j[j]));
+ for(const k in res)delete res[k];$("res").replaceChildren();
+ if(!todo.length){result("x","Save both limits of a joint in step 2 first; no joint was tested");return}
+ const blind=todo.filter(j=>!st.j[j].on&&st.j[j].mv<0).map(j=>label(j).toLowerCase());
+ if(!confirm("Each joint moves to both limits. Is the robot on its stand and is everything free?"+(blind.length?`\n\nNo feedback, so these can jump when they turn on: ${blind.join(", ")}.`:"")))return;
+ miss.forEach(j=>result(j,`${label(j)} not tested: limits missing`));
+ queue={todo,stop:false};draw();testAll(queue)};
+$("stopall").onclick=()=>{if(queue)queue.stop=true};
+$("stand").onclick=()=>{const j=ALL.filter(j=>st.j[j].use),blind=j.filter(j=>!st.j[j].on&&st.j[j].mv<0).map(j=>label(j).toLowerCase()),un=j.filter(j=>!(st.j[j].done&1)).map(j=>label(j).toLowerCase());
+ if(confirm("Is the robot on its stand, with the feet off the ground and hands clear?"+(blind.length?`\n\nNo feedback, so these can jump when they turn on. Hold them near straight: ${blind.join(", ")}.`:"")+(un.length?`\n\nNot saved yet, so these go to the middle of their servo: ${un.join(", ")}.`:"")))cmd("stand",0,3)};
+$("save").onclick=()=>{const n=st.j.filter(x=>x.on).length;if(confirm(`Save the present position of ${n} joints as standing straight?`))cmd("standsave",0)};
+$("lo").onclick=()=>cmd("limit",sel,-1);$("hi").onclick=()=>cmd("limit",sel,1);
+$("clr").onclick=()=>{if(confirm(`Clear both limits of the ${label(sel).toLowerCase()}?`))cmd("limclr")};
+$("sweep").onclick=()=>cmd("sweep");
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>cmd(b.dataset.c));
+$("pwr").onclick=()=>{if(st.j[sel].on)return cmd("offone");if(st.j[sel].mv<0&&!confirm("No feedback, so the servo can jump to straight. Is the joint free?"))return;cmd("on",sel,1)};
+$("legson").onclick=()=>{if(confirm("Is the robot on its stand, feet off the ground, legs held straight?"))leg("on")};
+$("legstop").onclick=()=>leg("stop");
+$("off").onclick=()=>{queue=null;cmd("off")};
+draw();poll();
+</script></body></html>

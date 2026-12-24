@@ -1,0 +1,6 @@
+{"name": "ankle check", "kind": "joint", "keys": [
+  [0, null, null, null, null, 0, 0, null, null, null, null],
+  [150, null, null, null, null, 8, 8, null, null, null, null],
+  [300, null, null, null, null, 8, 8, null, null, null, null],
+  [450, null, null, null, null, 0, 0, null, null, null, null]
+]}

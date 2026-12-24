@@ -15,10 +15,12 @@
 
 <br />
 
-<img src="docs/media/kick_mujoco.gif" alt="MuJoCo Dynamic Right-Foot Kick Simulation" width="680" />
+<img src="docs/media/discussion_demo.gif" alt="Discussion demo: the kick in slow motion and a full simulated match" width="800" />
 
-*Tuned dynamic right-foot kick in MuJoCo: 1.51 m/s ball launch, ~2.0 m roll, 63/64 stability across randomized physics perturbations.*
+*From the [discussion demo](demo/): recorded MuJoCo runs replayed on the CAD parts. Kick 1.51 m/s, 63/64 varied kicks stay up, 48/60 matches end in a goal.*
 
+**[Discussion demo](demo/)** •
+**[Presentation guide](demo/PRESENTATION_GUIDE.md)** •
 [Course Brief & Scope](#course-brief--beyond-scope-engineering) •
 [Key Results](#key-results) •
 [Architecture](#system-architecture) •
@@ -30,9 +32,32 @@
 
 ---
 
+## Discussion Demo
+
+[`demo/`](demo/) holds the project presentation: 16 slides around a live 3D robot, with a draggable leg IK, the kick in slow motion, a full match replay, all 60 test matches, the carrier board and the state of the real robot. Every movement is replayed from a recorded simulation or computed from the leg formulas.
+
+1. Download the repository (*Code → Download ZIP*) and unzip it.
+2. Open `demo/index.html` in Chrome or Edge. It needs no server and no internet.
+3. Press **F** for full screen, **P** for the presenter window with the script, **→** for the next slide, **H** for all keys.
+
+The script, timing, live-demo steps and likely questions are in **[`demo/PRESENTATION_GUIDE.md`](demo/PRESENTATION_GUIDE.md)**. Backups: [`demo/slides.pdf`](demo/slides.pdf) and [`docs/media/discussion_demo.mp4`](docs/media/discussion_demo.mp4).
+
+### What has been shown where (24 December 2026)
+
+| Part | Simulation | Real robot |
+|---|---|---|
+| Walk, turn, kick | Yes, at the CAD mass | Not yet |
+| Camera, tracker, planner | Yes, rendered pictures | Not yet |
+| Carrier board v3 | Design check: 0 errors | Runs on 12 V; all ten channels take commands |
+| Servo setup pages, leg IK | Yes, simulated board | On the ESP32. Nine servos hold the saved standing pose, one elbow servo is broken; no whole-leg move confirmed |
+| Joint angle feedback | Yes | Only some joints give a usable signal |
+| ROS 2 nodes | With a stand-in for ROS 2 | Not yet launched on a ROS 2 install |
+
+---
+
 ## Overview
 
-Developed for the **AI for Robotics — Final Term Project (*Autonomous Humanoid Football-Kicking Robot*)**, **Humanoid Kicker** is a full-stack mechatronics, physics-simulation, computer-vision, and embedded-control platform for a **10-DOF, 1.98 kg free-standing pitch-only humanoid soccer robot** powered by 10× modified TowerPro MG996R servos (with potentiometer wiper feedback) and a 2S 18650 Li-ion pack.
+Developed for the **AI for Robotics — Final Term Project (*Autonomous Humanoid Football-Kicking Robot*)**, **Humanoid Kicker** is a full-stack mechatronics, physics-simulation, computer-vision, and embedded-control platform for a **10-DOF, 1.98 kg free-standing pitch-only humanoid soccer robot** powered by 10× modified TowerPro MG996R servos (with potentiometer wiper feedback) and a 3S LiPo pack.
 
 Because all 10 joints pitch exclusively about the lateral (`+Y`) axis—with no hip roll—the robot cannot statically shift its center of mass onto one foot. Instead, walking, turning, and kicking are **dynamic, timing-critical maneuvers** discovered and hardened via parallel CPU and NVIDIA GPU (`mujoco-warp`) trajectory optimization, then exported directly to **ESP32 firmware** and **ROS 2 Jazzy + Gazebo Harmonic**.
 
@@ -48,10 +73,10 @@ This repository satisfies the core specification and extends it into a **full ha
 |---|---|---|
 | **Mechanical & Kinematics** | Torso, 2 arms (≥1 servo/arm), 2 legs (2-DOF kicking leg), **fixed base**, 2-DOF planar FK/IK | **Free-standing 10-DOF dynamic biped** (3-DOF/leg + 2-DOF/arm, no fixed base) derived from a 59-part SolidWorks assembly with calibrated inertia tensors, convex-hull collision meshes, and strict REP-103 SI specs ([`docs/ROBOT_SPECIFICATION.md`](docs/ROBOT_SPECIFICATION.md)) |
 | **ROS 2 & Simulation** | Modular ROS 2 architecture, RViz visualization, TF tree *(Bonus 7.3: Gazebo simulation)* | Modular ROS 2 nodes (`kicker_autonomy`: perception → behaviour state machine → leg IK → motion control) publishing `/ball_position`, `/goal_position` and the IK joint angles, with RViz and the TF tree ([`docs/ROS2_AUTONOMY.md`](docs/ROS2_AUTONOMY.md)), **plus** a full **ROS 2 Jazzy + Gazebo Harmonic** package (`gz_ros2_control`, URDF, RViz, TF, soccer field SDF, trajectory player) **plus** a high-fidelity **MuJoCo** physics pipeline as the dynamics reference |
-| **Computer Vision & Playground** | Real-time ball & goal detection (USB webcam / ESP32-CAM) for autonomous matches on a shared playground | Overhead USB webcam + ArUco localization (**<1 mm** robot, **<5 mm** ball in sim), wall-aware autonomous planner (**51/60 goals, 0 falls**), and a **shared multi-team UDP state server** (`state_server.py`) so one camera serves every team on the field ([`docs/VISION_AND_FIRMWARE.md`](docs/VISION_AND_FIRMWARE.md)) |
-| **Wireless Telemetry** | *(Bonus 7.2)* Live Wi-Fi telemetry of coordinates, joint angles, and state | **20 Hz real joint-angle telemetry (`TEL`)** from modified 4th-wire servo potentiometers via 3× 16-bit ADS1115 ADCs + **1 Hz health telemetry (`STAT`)** with battery voltage, IMU tilt, and limp/fault state over Wi-Fi UDP |
+| **Computer Vision & Playground** | Real-time ball & goal detection (USB webcam / ESP32-CAM) for autonomous matches on a shared playground | Overhead USB webcam + ArUco localization (typical error **2.6 mm** robot, **2.0 mm** ball in sim), wall-aware autonomous planner (**48/60 goals, 2 falls** in simulation), and a **shared multi-team UDP state server** (`state_server.py`) so one camera serves every team on the field ([`docs/VISION_AND_FIRMWARE.md`](docs/VISION_AND_FIRMWARE.md)) |
+| **Wireless Telemetry** | *(Bonus 7.2)* Live Wi-Fi telemetry of coordinates, joint angles, and state | **20 Hz real joint-angle telemetry (`TEL`)** from modified 4th-wire servo potentiometers via 2× 74HC4051 muxes into the ESP32 ADC + **1 Hz health telemetry (`STAT`)** with battery voltage, IMU tilt, and limp/fault state over Wi-Fi UDP |
 | **GPU Motion Optimization & Verification** | *(Bonus 7.4 — Other Enhancements)* | **MuJoCo Warp (CUDA)** parallel search across **49,152+ kick** and **40,960+ walk** candidates (**35×–50×** speedup on RTX 4050, plus one-click **Colab/Kaggle cloud GPU** notebook), 64-run domain randomization (**63/64 upright**), and full CPU/GPU/Cloud benchmarks ([`docs/SIMULATION_COMPARISON.md`](docs/SIMULATION_COMPARISON.md)) |
-| **Custom Electronics & Firmware** | *(Bonus 7.4 — Other Enhancements)* | Custom 70 × 100 mm chest carrier PCB (`Humanoid_vA_BuckModules` Rev A) with split dual ≥10 A buck rails, non-loading 22 kΩ/100 kΩ wiper dividers, PCA9685 safe-boot `OE` gating, MPU-6050 fall-stop, and zero-dependency ESP32 firmware ([`docs/ELECTRONICS.md`](docs/ELECTRONICS.md)) |
+| **Custom Electronics & Firmware** | *(Bonus 7.4 — Other Enhancements)* | Custom 152 × 112 mm chest carrier PCB (`Humanoid_vB_BuckModules` Rev B) with split dual ≥10 A buck rails, non-loading 22 kΩ/100 kΩ wiper dividers, PCA9685 safe-boot `OE` gating, ADXL345 fall-stop, and zero-dependency ESP32 firmware ([`docs/ELECTRONICS.md`](docs/ELECTRONICS.md)) |
 
 ### CAD & Mechanical Preview
 
@@ -77,9 +102,10 @@ This repository satisfies the core specification and extends it into a **full ha
 |---|---|---|
 | **Nominal Kick** (`kick_right.json`) | Tennis ball (65 mm, 57 g) launch & roll | **1.51 m/s**, rolls **~2.0 m** (8° off-axis); robot stays upright |
 | **Kick Robustness** (`robustness.py`) | 64 randomized perturbations (ball ±1 cm, μ 0.5–1.0, stiffness ±20%, torque −15%, battery ±1.5 cm, +0–60 g) | **63 / 64 upright** · median roll **1.94 m** |
+| **Kick with Extra Chest Mass** | +100 / +200 / +300 g, 64 kicks each | **41 / 18 / 4** upright: weigh the finished robot and retune first |
 | **Dynamic Walk** (`walk.json`) | 10-step forward gait (`show.py`) | **~4.8 cm/step**, **~0.16 m/s**, lateral drift **< 3 cm** |
 | **Move Chaining** (`seq_test.py`) | 48 random sequences of 8 primitives | **0 falls** (100% safe `READY`-to-`READY` transitions) |
-| **Closed-Loop Vision Play** (`sim_test.py`) | 60 randomized autonomous field episodes | **51 / 60 goals**, **0 falls**, ~15 moves/goal |
+| **Closed-Loop Vision Play** (`sim_test.py`) | 60 randomized autonomous field episodes | **48 / 60 goals**, 2 falls, 9 out of moves, 1 own goal, ~15 moves/goal (seeds 0–59, MuJoCo 4.1.0) |
 | **GPU Acceleration** (`mujoco-warp`) | RTX 4050 Laptop GPU vs. 1-core CPU | **97–141 trials/s** (**35×–50×** speedup; 6–8× faster than 4-core Xeon) |
 
 > **Why pitch-only kicks work:** From a crouch, the robot whips its right leg backward then forward, inducing a ~14° lateral body rock that lifts the kicking foot for ~0.3 s to strike the ball and land cleanly. Running is physically ruled out by the MG996R's 7.48 rad/s speed ceiling and lack of hip roll, while walking uses the same dynamic swing-and-recover mechanism.
@@ -98,7 +124,7 @@ flowchart LR
 
     subgraph Runtime["2. Closed-Loop Field Autonomy"]
         CAM["Overhead USB Webcam<br/>(ArUco Field + Robot)"] --> VIS["Field Vision & Planner<br/>(vision/field_vision)"]
-        VIS -- "Wi-Fi UDP<br/>(WALK / TURN / KICK)" --> ESP["ESP32 Carrier Board<br/>(PCA9685 + 3× ADS1115 + IMU)"]
+        VIS -- "Wi-Fi UDP<br/>(WALK / TURN / KICK)" --> ESP["ESP32 Carrier Board<br/>(PCA9685 + 2× 74HC4051 + ADXL345)"]
         ESP -- "20 Hz Wiper TEL<br/>1 Hz STAT / DONE" --> VIS
         ESP --> SRV["10× MG996R Servos<br/>(Dual 5.8–6.0 V Bucks)"]
     end
@@ -115,8 +141,8 @@ flowchart LR
 |---|---|
 | **Mass** | `1.872 kg` CAD base (`1.982 kg` with 110 g 2S 18650 battery payload) |
 | **Actuators** | 10× TowerPro **MG996R** 180° (6 V model: `1.079 N·m` stall, `7.48 rad/s` no-load) with 4th-wire potentiometer wiper feedback |
-| **Power** | 2S 18650 high-drain pack (7.4–8.4 V) → Dual ≥10 A buck converters (Bank A: left, Bank B: right) + 5 V logic buck |
-| **Electronics** | Custom 70 × 100 mm carrier PCB (`Humanoid_vA_BuckModules` Rev A): ESP32 (`NodeMCU-32S`), PCA9685, 3× ADS1115 16-bit ADCs, MPU-6050 |
+| **Power** | 3S LiPo pack (11.1 V nominal, 12.6 V full) → Dual ≥10 A buck converters (Bank A: left, Bank B: right) + 5 V logic buck |
+| **Electronics** | Custom 152 × 112 mm carrier PCB (`Humanoid_vB_BuckModules` Rev B): ESP32 (`NodeMCU-32S`), PCA9685, 2× 74HC4051 wiper muxes, ADXL345 |
 | **Perception** | Off-board overhead USB webcam + ArUco markers (`DICT_4X4_50`); no onboard camera |
 
 Detailed mechanical tables, inertias, and contact geometry: **[`docs/ROBOT_SPECIFICATION.md`](docs/ROBOT_SPECIFICATION.md)**  
@@ -130,7 +156,7 @@ Carrier board pinouts, wiper divider BOM override, and power checklist: **[`docs
 
 ```bash
 cd mujoco
-pip install -r requirements.txt
+pip install -r requirements.txt                        # MuJoCo is pinned: show.py falls with 4.2.0
 
 python3 tools/kick.py                                  # Run tuned right-foot kick & print metrics
 python3 -m mujoco.viewer --mjcf model/kicker.xml       # Open interactive 3D viewer
@@ -206,7 +232,7 @@ Node graph, topics (`/ball_position`, `/goal_position`, `/leg_ik/joint_angles`, 
 |---|---|
 | [`docs/ROBOT_SPECIFICATION.md`](docs/ROBOT_SPECIFICATION.md) | REP-103 frames, SolidWorks mass/inertia tables, joint limits, foot contact geometry, and hardware updates |
 | [`docs/SIMULATION_COMPARISON.md`](docs/SIMULATION_COMPARISON.md) | Throughput benchmarks (Laptop CPU vs. RTX 4050 GPU vs. Cloud Xeon), float32/float64 parity, and GPU tuning analysis |
-| [`docs/ELECTRONICS.md`](docs/ELECTRONICS.md) | Carrier board (`Humanoid_vA_BuckModules` Rev A) power tree, GPIO/I²C map, 22 kΩ/100 kΩ wiper divider fix, and power-up checklist |
+| [`docs/ELECTRONICS.md`](docs/ELECTRONICS.md) | Carrier board (`Humanoid_vB_BuckModules` Rev B) power tree, GPIO/I²C map, 22 kΩ/100 kΩ wiper divider fix, and power-up checklist |
 | [`docs/VISION_AND_FIRMWARE.md`](docs/VISION_AND_FIRMWARE.md) | ArUco field setup, multi-team UDP state server, move primitive specs, ESP32 firmware architecture, and calibration guide |
 | [`docs/ROS2_AUTONOMY.md`](docs/ROS2_AUTONOMY.md) | ROS 2 nodes and topics, TF tree, leg FK/IK and the IK kick strike, MuJoCo stand-in, how to measure FK/IK/vision results |
 | [`docs/SELF_COLLISION.md`](docs/SELF_COLLISION.md) | Self-collision check on the CAD geometry: per-joint clear ranges, every move replayed, and the hip servo interference fix |
@@ -218,11 +244,18 @@ Node graph, topics (`/ball_position`, `/goal_position`, `/leg_ik/joint_angles`, 
 
 ```text
 Humanoid-Kicker-Sim/
+├── PROJECT_CONTEXT.md                # Current state, decisions, known problems, next steps
 ├── cad/                              # Full mated SolidWorks STEP assembly
+├── demo/                             # Discussion demo (open index.html), presentation guide, backup PDF
 ├── docs/                             # Engineering specs, benchmarks, hardware guides, and media
 │   └── media/                        # CAD renders (front/side/back/iso) and simulation videos/GIFs
 ├── firmware/
-│   └── humanoid_kicker_esp32/        # Zero-dependency ESP32 sketch (PCA9685, ADS1115, MPU-6050, UDP)
+│   ├── humanoid_board_test/          # Bench test for the carrier board, flash this first
+│   ├── humanoid_servo_zero/          # Servo zero, limits, leg IK, moves and settings over Wi-Fi web pages
+│   ├── humanoid_servo_90/, _90_bt/   # Move servos to 90 degrees for fitting the horns (USB, Bluetooth)
+│   ├── sim_test/                     # Runs the sketches against a simulated board on a PC
+│   └── humanoid_kicker_esp32/        # Zero-dependency ESP32 sketch (PCA9685, 74HC4051, ADXL345, UDP)
+├── hardware/carrier_board_v3/        # KiCad project, Gerbers, schematic, wiring guide, bench debug sheet
 ├── mujoco/
 │   ├── model/                        # CAD-derived CSVs, payloads.csv, kicker.xml, vision_scene.xml
 │   ├── results/                      # Saved GPU search & refinement outputs
@@ -242,7 +275,9 @@ Humanoid-Kicker-Sim/
 
 ## Open Mechanical & Integration Items
 
-- [ ] **Battery Holder CAD:** Model the 2S 18650 holder on the right chest/hip and update `mujoco/model/payloads.csv` with its exact CoM.
+- [ ] **Hip Servo Contact:** The thigh bracket hits the hip servo case at 20° forward; the kick needs 67°. Mount the hip servos the other way round ([`docs/SELF_COLLISION.md`](docs/SELF_COLLISION.md)).
+- [ ] **Goal Detection:** The goal position comes from the field layout in `vision/field_vision/config.py`; the camera does not detect it.
+- [ ] **Battery Holder CAD:** Model the LiPo holder on the right chest/hip and update `mujoco/model/payloads.csv` with its exact CoM.
 - [ ] **Carrier Board Mass Budget:** Weigh the assembled carrier board, buck converters, and harness (expected 100–150 g vs. current 0–60 g robustness margin), add to CAD, and re-run `refine_kick.py` and `robustness.py`.
 - [ ] **Camera Bracket Removal:** Remove `Part1-1` from the torso CAD and re-export `mass_properties.csv`.
 - [ ] **Competition Ball Spec:** Finalize exact competition ball diameter and mass.

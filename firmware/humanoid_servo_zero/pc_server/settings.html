@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#18202a;--dim:#5b6675;--line:#d5dae1;--go:#1257c4;--ok:#1b7a3d;--bad:#c1271d;--new:#fff3cf}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1c222b;--ink:#e9edf2;--dim:#9aa6b5;--line:#35404d;--go:#6ea8ff;--ok:#5fcf87;--bad:#ff7a6e;--new:#4a3d12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px}
+.bar,#msg,main{max-width:1180px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}.bar b{flex:1}a{color:var(--go)}
+main{padding:14px}#msg{margin-top:8px;font-size:15px;min-height:1.5em}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.off{background:#c1271d;border-color:#c1271d;color:#fff;font-weight:600}
+.main{border:2px solid var(--go);color:var(--go);font-weight:600}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+h2{margin:0;font-size:19px}summary{font-size:19px;font-weight:700;cursor:pointer}p{margin:6px 0}.dim{color:var(--dim);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}.row label{font-size:14px;color:var(--dim)}
+.s{display:grid;grid-template-columns:1fr 130px 62px 90px;gap:4px 10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.s:first-of-type{margin-top:8px}.s small{display:block;color:var(--dim)}.s input{width:100%;text-align:right}
+input.new{background:var(--new);border-color:var(--go)}
+.wide{overflow-x:auto;margin-top:8px}table{border-collapse:collapse;font-size:14px}th,td{padding:3px 4px;text-align:left}
+thead th{color:var(--dim);font-weight:600;vertical-align:bottom}tbody th{font-weight:400;min-width:210px;position:sticky;left:0;background:var(--card)}
+td input{width:76px;padding:6px;text-align:right;min-height:38px}
+@media(max-width:620px){.s{grid-template-columns:1fr 110px 40px}.s button{grid-column:2/4}tbody th{min-width:130px}}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="bar"><b>Settings</b><a href="/">Servo zero</a><a href="/setup">Stand and limits</a><a href="/legs">Leg movement</a><a href="/moves">Moves</a><span id="bat">connecting</span><button class="main" id="save" disabled>Save changes</button><button id="undo" disabled>Undo</button><button class="off" id="off">All servos off</button></div>
+<div id="msg" role="status"></div></header>
+<main>
+<section id="again" hidden><h2>Restart needed</h2><p>Changed pins or I2C values are used after a restart. All servos switch off.</p><div class="row"><button class="main restart">Restart the board</button></div></section>
+<section id="old" hidden><p>The board runs a sketch without these settings. Upload humanoid_servo_zero once; after that, changes need no upload.</p></section>
+<section><h2>Joints</h2><p class="dim">Values are saved on the board. An empty field means not set. A joint must be off to change it. Straight position, direction and limits are easier to set on the other pages.</p><div class="wide"><table id="joints"></table></div></section>
+<div id="groups"></div>
+<details><summary>Wi-Fi network</summary><p class="dim">The board tries this network first and returns to the built-in one if it cannot join within 15 seconds. This PC must be on the same network. The password is stored on the board and never shown again.</p>
+<p id="net"></p><div class="row"><label for="ssid">Name</label><input id="ssid" maxlength="32" autocomplete="off"><label for="pass">Password</label><input id="pass" type="password" maxlength="63" autocomplete="new-password"><button class="main" id="join">Save and join</button><button id="forget">Use only the built-in network</button></div></details>
+<section><h2>Backup</h2><p class="dim">A text file with every value on this page except the Wi-Fi network. Loading fills the fields; nothing changes until you save.</p>
+<div class="row"><button id="down">Download backup</button><button id="up">Load backup</button><input type="file" id="file" accept=".txt" hidden><button id="defs">Fill in the defaults</button><button class="restart">Restart the board</button></div></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),NAMES=["hip","knee","ankle","shoulder","elbow"].flatMap(k=>["Left "+k,"Right "+k]);
+let data=null,fields=new Map(),fails=0,note=0;      // key -> {input, def}; note: show the page's own message until this time
+function mk(t,p,text){const e=document.createElement(t);if(text!=null)e.textContent=text;p.append(e);return e}
+const txt=v=>v==null?"":String(+(+v).toPrecision(9));
+async function req(url,opt){const a=new AbortController(),t=setTimeout(()=>a.abort(),5000);
+ try{const r=await fetch(url,{...opt,signal:a.signal});if(!r.ok)throw await r.text();return r}finally{clearTimeout(t)}}
+function tell(m){$("msg").textContent=m[0].toUpperCase()+m.slice(1);note=Date.now()+6000}
+const same=(a,b)=>a.trim()===b||(a.trim()!==""&&b!==""&&+a===+b);
+const changed=()=>[...fields].filter(([,f])=>!same(f.i.value,f.i.dataset.was));
+function mark(){for(const f of fields.values())f.i.classList.toggle("new",!same(f.i.value,f.i.dataset.was));const n=changed().length;$("save").disabled=$("undo").disabled=!n;$("save").textContent=n?`Save ${n} change${n>1?"s":""}`:"Save changes"}
+function field(key,p,value,def,label){let f=fields.get(key);
+ if(!f){const i=document.createElement("input");i.inputMode="text";i.autocomplete="off";i.setAttribute("aria-label",label);i.oninput=mark;i.onkeydown=e=>{if(e.key=="Enter")save()};p.append(i);f={i};fields.set(key,f);i.value=value}
+ else if(same(f.i.value,f.i.dataset.was))f.i.value=value;                       // keep what is being typed
+ f.def=def;f.i.dataset.was=value}
+let built=false;
+function show(d){data=d;$("again").hidden=!d.restart;$("old").hidden=true;$("net").textContent=d.wifi?"A saved network is in use before the built-in one.":"Only the built-in network is used.";
+ if(!built){const h=mk("tr",mk("thead",$("joints")));mk("th",h,"");NAMES.forEach(n=>mk("th",h,n));const b=mk("tbody",$("joints"));
+  for(const f of d.j){const r=mk("tr",b),t=mk("th",r,f.l+(f.u?`, ${f.u}`:""));t.title=`${f.r[0]} to ${f.r[1]}`;f.v.forEach((v,j)=>field(`${f.k}.${j}`,mk("td",r),txt(v),null,`${NAMES[j]}: ${f.l}`))}
+  const box={};for(const [k,g,l,u,v,def,lo,hi,fl] of d.s){if(!box[g]){box[g]=mk("details",$("groups"));mk("summary",box[g],g);box[g].open=g=="Movement";
+   if(g=="Board pins")mk("p",box[g],"Only for a board with other wiring. If the board does not run properly with new pins, it returns to the defaults by itself after a few restarts.").className="dim"}
+   const r=mk("div",box[g]);r.className="s";const t=mk("div",r,l);mk("small",t,`${txt(lo)} to ${txt(hi)}`+(fl==1?", servos off":fl==2?", servos off, after a restart":""));
+   field(k,r,txt(v),txt(def),l);mk("span",r,u).className="dim";const b=mk("button",r,"Default");b.title=`Default: ${txt(def)}`;b.onclick=()=>{fields.get(k).i.value=txt(def);mark()}}
+  built=true}
+ else{for(const f of d.j)f.v.forEach((v,j)=>field(`${f.k}.${j}`,null,txt(v),null));for(const s of d.s)field(s[0],null,txt(s[4]),txt(s[5]))}
+ mark()}
+async function load(){try{const r=await fetch("/settings.json");if(r.status==404){$("old").hidden=false;setTimeout(load,3000);return}if(!r.ok)throw await r.text();show(await r.json())}catch(e){setTimeout(load,1500)}}
+async function send(url,body){try{const d=await(await req(url,{method:"POST",body})).json();show(d);tell(d.msg);return d}catch(e){tell(typeof e=="string"?e:"No answer. Try again.");return null}}
+async function save(){const c=changed();if(!c.length)return;for(const [k,f] of c){const v=f.i.value.trim().replace(",",".");if(v!==""&&!isFinite(v)){tell("Enter a number.");f.i.focus();return}f.i.value=v}
+ const keys=c.map(x=>x[0]);
+ if(keys.includes("PCA_OSC_HZ")&&!confirm("Changing the oscillator value shifts every saved straight position. Continue?"))return;
+ await send("/settings",c.map(([k,f])=>`${k}=${f.i.value}`).join("\n"))}
+$("save").onclick=save;$("undo").onclick=()=>{for(const f of fields.values())f.i.value=f.i.dataset.was;mark()};
+$("defs").onclick=()=>{for(const f of fields.values())if(f.def!=null)f.i.value=f.def;mark();tell("Defaults filled in, joints left as they are. Save to use them.")};
+$("off").onclick=async()=>{try{await req("/cmd?c=off",{method:"POST"});tell("All servos off.")}catch(e){tell("The off command got no answer. Use the power switch.")}};
+document.querySelectorAll(".restart").forEach(b=>b.onclick=async()=>{if(!confirm("Restart the board? All servos switch off, so hold the robot."))return;try{await req("/cmd?c=restart",{method:"POST"});tell("Restarting. This takes a few seconds.");setTimeout(load,6000)}catch(e){tell("No answer. Try again.")}});
+$("join").onclick=async()=>{const s=$("ssid").value,p=$("pass").value;if(!s){tell("Enter the network name.");return}if(await send("/wifi",s+"\n"+p))$("pass").value=""};
+$("forget").onclick=()=>send("/wifi","");
+$("down").onclick=()=>{const t="# Humanoid settings, "+new Date().toISOString().slice(0,16)+"Z\n"+[...fields].map(([k,f])=>`${k}=${f.i.dataset.was}`).join("\n")+"\n";
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));a.download=`kicker_settings_${new Date().toISOString().slice(0,10)}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$("up").onclick=()=>$("file").click();
+$("file").onchange=async()=>{const f=$("file").files[0];$("file").value="";if(!f)return;let n=0,skip=0;for(const l of(await f.text()).split(/\r?\n/)){if(!l||l[0]=="#")continue;const k=l.slice(0,l.indexOf("=")),x=fields.get(k);if(!x){skip++;continue}x.i.value=l.slice(k.length+1);n++}mark();
+ tell(n?`${n} values loaded${skip?`, ${skip} unknown ones left out`:""}. Save to use them.`:"This is not a settings backup.")};
+async function poll(){try{const s=await(await req("/state")).json();if(fails>2)load();fails=0;$("bat").textContent=s.vbat<2?"no supply":s.vbat.toFixed(1)+" V";if(Date.now()>note)$("msg").textContent=s.msg[0].toUpperCase()+s.msg.slice(1)}
+ catch(e){if(++fails>2){$("bat").textContent="no connection";$("msg").textContent=typeof e=="string"?e:"The server on the PC is not answering. Start zero_server.py again."}}setTimeout(poll,500)}
+addEventListener("beforeunload",e=>{if(changed().length)e.preventDefault()});
+load();poll();
+</script></body></html>

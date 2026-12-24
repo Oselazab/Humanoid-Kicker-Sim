@@ -1,0 +1,31 @@
+Item,Board refs / use,Qty,Product link
+Chip Resistor SMD 220Ω ±1% 100mW 0603,"R_PWM0, R_PWM1, R_PWM2, R_PWM3, R_PWM4, R_PWM5, R_PWM6, R_PWM7, R_PWM8, R_PWM9, R_PWM10, R_PWM11",12,https://makerselectronics.com/product/chip-resistor-smd-220%cf%89-%c2%b11-100mw-%c2%b1100ppm-%e2%84%83-0603/
+Chip Resistor SMD 470Ω ±1% 100mW 0603,"R_LED1, R_LED2",2,https://makerselectronics.com/product/chip-resistor-smd-470%cf%89-%c2%b11-100mw-%c2%b1100ppm-%e2%84%83-0603/
+Chip Resistor SMD 10kΩ ±5% 0.125W 0603,"R_G1, R_OE",2,https://makerselectronics.com/product/chip-resistor-smd-10k%cf%89-%c2%b15-0-125w-%c2%b1100ppm-%e2%84%83-0603/
+Chip Resistor SMD 12kΩ ±5% 0.125W 0603,R_VBAT2,1,https://makerselectronics.com/product/chip-resistor-smd-12k%cf%89-%c2%b15-0-125w-%c2%b1100ppm-%e2%84%83-0603/
+Chip Resistor SMD 22kΩ ±1% 100mW 0603,"R_FBT0, R_FBT1, R_FBT2, R_FBT3, R_FBT4, R_FBT5, R_FBT6, R_FBT7, R_FBT8, R_FBT9, R_FBT10, R_FBT11",12,https://makerselectronics.com/product/chip-resistor-smd-22k%cf%89-%c2%b11-100mw-%c2%b1100ppm-%e2%84%83-0603/
+Chip Resistor SMD 47kΩ ±1% 100mW 0603,R_VBAT1,1,https://makerselectronics.com/product/chip-resistor-smd-47k%cf%89-%c2%b11-100mw-%c2%b1100ppm-%e2%84%83-0603/
+Chip Resistor SMD 100kΩ ±5% 0.125W 0603,"R_FBB0, R_FBB1, R_FBB2, R_FBB3, R_FBB4, R_FBB5, R_FBB6, R_FBB7, R_FBB8, R_FBB9, R_FBB10, R_FBB11",12,https://makerselectronics.com/product/chip-resistor-smd-100k%cf%89-%c2%b15-0-125w-%c2%b1100ppm-%e2%84%83-0603/
+"SMD LED 0603, Green-Yellow (variation 359399)","LED_PWR, LED_STAT",2,https://makerselectronics.com/product/smd-led-0603/
+MLCC 10uF ±10% X5R 25V 0603,"C_3V3, C_5V_ESP, C_VBAT, C_MUXA, C_MUXB",5,https://makerselectronics.com/product/multilayer-ceramic-capacitors-mlcc-smd-smt-10uf-%c2%b110-x5r-25v-0603/
+"Ceramic Capacitor 100nF 50V (TH, 3 mm pitch)","C_FB0, C_FB1, C_FB2, C_FB3, C_FB4, C_FB5, C_FB6, C_FB7, C_FB8, C_FB9, C_FB10, C_FB11",12,https://makerselectronics.com/product/ceramic-capacitor-100nf-50v/
+NCE60P50 P-MOSFET -60V -50A TO-220,Q1,1,https://makerselectronics.com/product/nce60p50-p-channel-mosfet-transistor/
+SS36 Schottky 60V 3A SMA,D_ISO,1,https://makerselectronics.com/product/ss36-sma-schottky-barrier-diodes-sbd-smd-60v-single-0-7v3a-3a/
+RUEF110 PTC fuse 30V 1.1A TH,F_LOGIC,1,https://makerselectronics.com/product/ruef110-ptc-resettable-fuse-30v-1-1a/
+BLX-A fuse holder 5x20 mm PCB,F_MAIN,1,https://makerselectronics.com/product/blx-a-fuse-holder-5mm-x-20mm-pcb/
+Electrolytic 100uF 25V 5x7 mm,C_5V_BULK,1,https://makerselectronics.com/product/capacitor-100uf-25v-5x7mm/
+"KF2EDGR-5.08-4P pluggable terminal, right angle","J_BAT, J_BKA_IN, J_BKA_OUT, J_BKB_IN, J_BKB_OUT",5,https://makerselectronics.com/product/terminal-block-kf2edgr-5-08-4p/
+"KF2EDGR-5.08-2P pluggable terminal, right angle","J_BK5_IN, J_BK5_OUT",2,https://makerselectronics.com/product/pluggable-terminal-b-kf2edgr-5-08-2p/
+1N4742A Zener 12V 1W DO-41,D_Z1,1,https://makerselectronics.com/product/1n4742a-zener-diode-12v-1w-do-41/
+BAT54S dual Schottky SOT-23,"D_FB0, D_FB1, D_FB2, D_FB3, D_FB4, D_FB5, D_FB6, D_FB7, D_FB8, D_FB9, D_FB10, D_FB11",12,https://makerselectronics.com/product/bat54s-kl4-30v-dual-1v100ma-100ma-sot-23-schottky-barrier-diodes-sbd-smd/
+SAMXON electrolytic 1000uF 16V 10x12.5 mm,"C_BULK_A, C_BULK_B",2,https://makerselectronics.com/product/samxon-aluminum-electrolytic-capacitor-1000uf-16v-10x12-5mm/
+AISHI electrolytic 470uF 25V 10x13 mm,C_LOGIC_IN,1,https://makerselectronics.com/product/aishi-capacitor-470uf-25v-10x13mm/
+ESP32 dev board 38-pin CP2102 (NodeMCU-32S),U_ESP32,1,https://makerselectronics.com/product/esp32-development-board-38-pin-with-cp2102-mirco-usb/
+Female header 2.54 mm 1x40 strip,"J_PCA_CTRL, J_PCA_A, J_PCA_B + U_ACC socket (strips)",1,https://makerselectronics.com/product/pin-headers-female-2-54mm-40-pin/
+74HC4051D 8-ch analog mux SO-16,"U_MUXA, U_MUXB",2,https://makerselectronics.com/product/74hc4051d-smd-ic-8-channel-analog-multiplexer-demultiplexer-so-16/
+ADXL345 accelerometer module I2C/SPI,U_ACC,1,https://makerselectronics.com/product/adxl345-digital-accelerometer/
+Male header 2.54 mm 1x40 strip,"J_I2C, J_SRV0, J_SRV1, J_SRV2, J_SRV3, J_SRV4, J_SRV5, J_SRV6, J_SRV7, J_SRV8, J_SRV9, J_SRV10, J_SRV11 (strips)",2,https://makerselectronics.com/product/pin-headers-male-2-54mm-40-pin-strai/
+PCA9685 16-channel servo driver module,J_PCA_CTRL/A/B,1,https://makerselectronics.com/product/pca9685-servo-motor-16-channel/
+Ceramic fuse 15A 250V T5x20 mm,F_MAIN,1,https://makerselectronics.com/product/ceramic-fuse-15a-250v-t5x20mm/
+"XL4016 DC-DC buck 8A, 4-38V in (HW-439)","Buck A, Buck B (J_BKA_*, J_BKB_*)",2,https://makerselectronics.com/product/xl4016-dc-dc-buck-converter-8a-step/
+USB DC-DC step-down 6-24V to 5V 3A,Logic 5V buck (J_BK5_IN/OUT),1,https://makerselectronics.com/product/usb-dc-dc-step-down-6-24v-to-5v-3a/

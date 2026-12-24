@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Humanoid Kicker: project discussion</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" aria-label="Live 3D view of the robot"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <section class="slide green" data-id="title">
+    <h1>Humanoid<br>Kicker</h1>
+    <p class="lead w7">A ten-servo humanoid that finds a ball, walks to it and kicks it at the goal.</p>
+    <p class="team" id="team">AI for Robotics, final term project</p>
+    <p class="src">3D view: the robot's CAD parts, moved by a recorded physics simulation</p>
+  </section>
+
+  <section class="slide paper" data-id="task">
+    <h2>The brief asked for a fixed base. We designed a robot that stands and walks.</h2>
+    <table class="task">
+      <thead><tr><th>The brief</th><th>What we built</th><th>Shown on</th></tr></thead>
+      <tbody>
+        <tr><td>Kicking leg with 2 joints, on a fixed base</td><td>3 joints per leg, 2 per arm, no base</td><td>CAD, simulation</td></tr>
+        <tr><td>A camera finds the ball and the goal</td><td>A camera over the field finds the ball and the robot. The goal comes from the field layout</td><td>Simulated camera</td></tr>
+        <tr><td>Plays by itself</td><td>Walk, aim and kick, one move at a time. <span data-v="goals"></span> of <span data-v="matches"></span> matches end in a goal</td><td>Simulation</td></tr>
+        <tr><td>ROS 2 nodes, RViz, TF</td><td>Six nodes with RViz and TF</td><td>Test stand-in for ROS 2</td></tr>
+        <tr><td>Bonus work</td><td>Own circuit board, joint feedback, web setup pages, GPU tuning, Gazebo package</td><td>Board and pages: real robot</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide green" data-id="loop">
+    <h2 class="w8">One move, then look again</h2>
+    <ol class="steps" id="loopSteps">
+      <li>The camera sees the whole field</li>
+      <li>The laptop finds the robot and the ball</li>
+      <li>The planner picks one move</li>
+      <li>Wi-Fi carries the move to the robot</li>
+      <li>The ESP32 plays it on the servos</li>
+    </ol>
+    <p class="note w6" id="loopCmd"></p>
+    <p class="src">Simulated match, laptop drawn for illustration</p>
+  </section>
+
+  <section class="slide paper" data-id="body">
+    <h2 class="w8">Ten servos, and none of them turns sideways</h2>
+    <dl class="facts w6">
+      <div><dt>1.98 kg</dt><dd>CAD model with battery, without circuit board</dd></div>
+      <div><dt>85 + 85 mm</dt><dd>thigh and shin</dd></div>
+      <div><dt>10 servos</dt><dd>MG996R in the model, each with an added angle wire</dd></div>
+    </dl>
+    <p class="note w6">Without a sideways hip joint it cannot lean its weight onto one leg. Every step and kick has to rock the body and land in time.</p>
+    <p class="src">SolidWorks assembly. Yellow rings mark the joints. Drag to turn the robot</p>
+  </section>
+
+  <section class="slide paper" data-id="ik">
+    <h2 class="w12">The foot goes where we ask: inverse kinematics on the ESP32</h2>
+    <svg id="ikSvg" viewBox="0 0 700 700" role="img" aria-label="Side view of the leg. Drag the foot."></svg>
+    <div class="ikText">
+      <p class="formula">cos q<sub>2</sub> = (x² + z² − L<sub>1</sub>² − L<sub>2</sub>²) / 2L<sub>1</sub>L<sub>2</sub></p>
+      <p class="formula">q<sub>1</sub> = atan2(−x, −z) − atan2(L<sub>2</sub> sin q<sub>2</sub>, L<sub>1</sub> + L<sub>2</sub> cos q<sub>2</sub>)</p>
+      <div class="ikNums" id="ikNums"></div>
+      <p class="note" id="ikMsg"></p>
+    </div>
+    <p class="src">Drag the foot. On a simulated board, 2,200 poses came back within 0.05 mm</p>
+  </section>
+
+  <section class="slide green" data-id="kick">
+    <h2 class="w8">The kick is a short whip that has to land</h2>
+    <ol class="steps plain" id="kickPhases">
+      <li>Crouch</li><li>Swing the leg back</li><li>Strike in 0.15 s</li><li>Land and stand</li>
+    </ol>
+    <dl class="facts row">
+      <div><dt><span data-v="kickSpeed"></span> m/s</dt><dd>ball speed</dd></div>
+      <div><dt><span data-v="kickRoll"></span> m</dt><dd>ball travel</dd></div>
+      <div><dt><span data-v="kickTilt"></span>°</dt><dd>largest body tilt</dd></div>
+    </dl>
+    <svg id="tiltSvg" viewBox="0 0 760 260" role="img" aria-label="Body tilt during the kick"></svg>
+    <p class="src">MuJoCo simulation, <span id="kickRate"></span></p>
+  </section>
+
+  <section class="slide paper" data-id="robust">
+    <h2><span data-v="kicksUp"></span> of 64 varied kicks stay up. Extra weight breaks that quickly.</h2>
+    <svg id="trailSvg" viewBox="0 0 1000 640" role="img" aria-label="Ball paths of 64 varied kicks, seen from above"></svg>
+    <svg id="massSvg" viewBox="0 0 640 640" role="img" aria-label="Kicks that stay up against extra mass"></svg>
+    <p class="src">MuJoCo simulation. Friction, ball position, servo strength and battery position vary in each run</p>
+  </section>
+
+  <section class="slide paper" data-id="vision">
+    <h2>One camera over the field gives every position</h2>
+    <div id="camView"><img src="media/overhead.jpg" alt="Simulated view from the overhead camera"><svg id="camSvg" viewBox="0 0 1920 1080"></svg></div>
+    <ol class="steps" id="camSteps">
+      <li>Four corner markers turn pixels into metres</li>
+      <li>The chest marker gives the robot's position and heading</li>
+      <li>Colour gives the ball</li>
+    </ol>
+    <dl class="facts small" id="camErr">
+      <div><dt><span data-v="ballErr"></span> mm</dt><dd>typical ball error</dd></div>
+      <div><dt><span data-v="robotErr"></span> mm</dt><dd>typical robot error</dd></div>
+    </dl>
+    <p class="src">Simulated camera picture, 1920 × 1080. Median error over <span data-v="looks"></span> pictures. Not yet measured with the real camera</p>
+  </section>
+
+  <section class="slide green" data-id="match">
+    <h2 class="w6">A full match, start to goal</h2>
+    <ul class="chips" id="states"><li>Approach</li><li>Align</li><li>Kick</li><li>Celebrate</li></ul>
+    <ol class="log" id="cmdLog"></ol>
+    <p class="src">MuJoCo simulation with the real planner and tracker code, <span id="matchRate"></span></p>
+  </section>
+
+  <section class="slide paper" data-id="many">
+    <h2><span data-v="goals"></span> of <span data-v="matches"></span> matches end in a goal</h2>
+    <svg id="gridSvg" viewBox="0 0 1728 650" role="img" aria-label="Robot and ball paths of every match"></svg>
+    <p class="legend" id="gridLegend"></p>
+    <p class="src">MuJoCo simulation, random start each time. White: robot path. Yellow: ball path. A match ends after 40 moves</p>
+  </section>
+
+  <section class="slide green" data-id="ros">
+    <h2>The same code runs as six ROS 2 nodes</h2>
+    <svg id="rosSvg" viewBox="0 0 1728 700" role="img" aria-label="ROS 2 nodes and topics"></svg>
+    <p class="src">Goals in 3 of 3 test runs with a stand-in for ROS 2. Not yet launched on a real ROS 2 install</p>
+  </section>
+
+  <section class="slide paper" data-id="board">
+    <h2>Our own board carries power, control and feedback</h2>
+    <div id="board"><div id="boardFlip"><img src="media/board_top.jpg" alt="Board, top side"><img class="back" src="media/board_bottom.jpg" alt="Board, bottom side"></div><div id="spot"></div></div>
+    <ol class="steps" id="boardSteps">
+      <li>Battery input, 15 A fuse, protection against reversed plugs</li>
+      <li>Separate servo supply for each side of the body</li>
+      <li>ESP32: Wi-Fi, moves, inverse kinematics</li>
+      <li>Servo driver, held off until the start pose is loaded</li>
+      <li>12 servo plugs with a fourth pin for the real angle</li>
+      <li>Accelerometer to notice a fall</li>
+      <li>Underside: power tracks and two feedback multiplexers</li>
+    </ol>
+    <p class="src">Board version 3, 152 × 112 mm, two layers, KiCad design check 0 errors. Computer render</p>
+  </section>
+
+  <section class="slide paper" data-id="firmware">
+    <h2>The robot is set up from a web page, without new uploads</h2>
+    <figure class="shot a"><img src="media/page_setup.jpg" alt="Setup page: stand straight, joint by joint"><figcaption>Zero and limits of every joint</figcaption></figure>
+    <figure class="shot b"><img src="media/page_legs.jpg" alt="Leg page with the simulated walk"><figcaption>Whole-leg moves, drawn live</figcaption></figure>
+    <div class="rules">
+      <h3>Built-in protection</h3>
+      <ul>
+        <li>A blocked joint stops the move</li>
+        <li>No page for 2 seconds stops the move</li>
+        <li>Servos switch off below 9 V</li>
+        <li>No joint passes its saved limit</li>
+      </ul>
+    </div>
+    <p class="src">Pages from the robot's own firmware, here connected to a simulated board</p>
+  </section>
+
+  <section class="slide paper" data-id="real">
+    <h2>On the real robot: powered, connected and holding a pose</h2>
+    <div class="status">
+      <h3>Works today</h3>
+      <ul>
+        <li>Board runs on 12 V with Wi-Fi control</li>
+        <li>All ten channels take servo commands</li>
+        <li>Nine servos hold the saved standing pose</li>
+        <li>Settings and firmware change over Wi-Fi</li>
+      </ul>
+      <h3>Not shown yet</h3>
+      <ul class="open">
+        <li>Walking or kicking on the floor</li>
+        <li>Play with the real camera</li>
+        <li>Feedback from every joint. One elbow servo is broken</li>
+      </ul>
+    </div>
+    <div id="realMedia"><svg id="wiperSvg" viewBox="0 0 860 620" role="img" aria-label="Measured feedback voltage against servo angle"></svg></div>
+    <p class="src" id="realSrc">Measured on the real board, right hip servo, 24 December 2026</p>
+  </section>
+
+  <section class="slide green" data-id="limits">
+    <h2 class="w9">Testing showed us three limits early</h2>
+    <dl class="finds">
+      <div><dt>The hip hits its own servo at 20°</dt><dd>The kick needs 67°. Turning the hip servo round clears it.</dd></div>
+      <div><dt>200 g extra drops the kick to <span data-v="up200"></span> of 64</dt><dd>We must weigh the finished robot and tune again.</dd></div>
+      <div><dt>The camera does not look for the goal</dt><dd>It uses the known field layout, so the goal must not move.</dd></div>
+    </dl>
+    <p class="hip" id="hipRead"></p>
+    <p class="src">Collision check on the CAD parts. Mass test in MuJoCo, extra weight assumed at the chest</p>
+  </section>
+
+  <section class="slide green" data-id="next">
+    <h2 class="w9">Next: a first real kick on a stand</h2>
+    <ol class="steps plain on">
+      <li>Finish the calibration of both legs</li>
+      <li>Kick from the stand, about 1 m/s within today's hip range</li>
+      <li>Turn the hip servos round, weigh the robot, tune again</li>
+      <li>Hang the real camera and measure its error</li>
+      <li>Launch the nodes on a real ROS 2 install</li>
+    </ol>
+    <p class="ask">Questions?</p>
+    <p class="src">Kick speed from a MuJoCo simulation with the body held still</p>
+  </section>
+
+  <nav id="nav">
+    <button id="prev" aria-label="Previous slide">←</button><span id="page"></span><button id="next" aria-label="Next slide">→</button>
+  </nav>
+  <aside id="notes" hidden></aside>
+  <aside id="help" hidden>
+    <h3>Keys</h3>
+    <p><b>→ Space</b> next<br><b>←</b> back<br><b>F</b> full screen<br><b>P</b> presenter window<br><b>N</b> notes on this screen<br><b>R</b> replay the slide<br><b>Home End</b> first, last<br><b>Mouse</b> drag to turn the 3D view<br><b>H</b> close this help</p>
+  </aside>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="data/robot.js"></script>
+<script src="data/runs.js"></script>
+<script src="data/matches.js"></script>
+<script src="team.js"></script>
+<script src="notes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

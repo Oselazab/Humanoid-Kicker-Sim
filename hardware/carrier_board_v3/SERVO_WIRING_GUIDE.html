@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Servo wiring guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101512);--ink:light-dark(#17201b,#edf1ee);--soft:light-dark(#edf0ec,#1b2420);--line:light-dark(#c3ccc6,#3a4740);
+--pcb:#1d4636;--pcb2:#2c5e4a;--gnd:#8a5a34;--vs:#d92d20;--sig:#f58a1f;--wip:#3d8bff;--warn:light-dark(#b42318,#ff8f85)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.band>*{max-width:1160px;margin-inline:auto}
+.top{background:var(--pcb);color:#fff;padding-bottom:28px}
+h1,h2,h3{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;line-height:1.1;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:30px}h3{font-size:20px;margin-top:24px}
+p,li{max-width:70ch}p{margin:0 0 12px}.top p{font-size:17px}
+.soft{background:var(--soft)}
+nav{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:12px}nav a{color:#fff;padding:6px 0}
+.scroll{overflow-x:auto}figure{margin:0}figcaption{font-size:14px;margin-top:8px;max-width:80ch}
+#map{display:block;width:100%;min-width:720px;height:auto;font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;font-weight:600}
+#pick{display:flex;flex-wrap:wrap;gap:6px;margin:0 auto 12px}
+button{font:600 15px "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--sig);border-color:var(--sig);color:#1a1206}
+:focus-visible{outline:3px solid var(--wip);outline-offset:2px}
+#path{font-size:18px;font-weight:600;min-height:3em;margin-block:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif}td b{white-space:nowrap}
+.w{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:28px 48px}
+.stop{border:2px solid var(--warn);border-radius:8px;padding:16px 18px}.stop h2{color:var(--warn);font-size:24px}.stop ul{margin:0;padding-left:20px}
+li{margin-bottom:8px}ol,ul{padding-left:22px}code{font:600 .93em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+input[type=checkbox]{width:24px;height:24px;accent-color:#c4600a;margin:0}label.ck{display:inline-flex;align-items:center;min-width:44px;min-height:32px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;font-weight:600}}
+@media print{.top{background:none;color:#000}nav,#pick,#path{display:none}#map{min-width:0}.band{padding:12px 0}tr,figure,.stop{break-inside:avoid}body{font-size:12px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head><body>
+
+<header class="band top">
+<h1>Servo wiring guide</h1>
+<p>Ten servos plug into the carrier board (vB, v3). The left side of the body uses channels 0 to 4 and the right side uses 6 to 10. On every header, <b>pin 1 is GND and faces the board edge</b>.</p>
+<p>Pins and positions were read from the v3 board file and match the firmware. The project has no record yet of this wiring being tested on hardware.</p>
+<nav><a href="#board">Board map</a><a href="#plug">Servo plug</a><a href="#channels">Channels</a><a href="#pca">PCA9685</a><a href="#power">Power</a><a href="#check">First test</a><a href="#faults">Faults</a></nav>
+</header>
+
+<section class="band"><div class="stop"><h2>Before you connect anything</h2><ul>
+<li><b>Battery unplugged</b> whenever you plug or unplug a servo or a jumper.</li>
+<li><b>Do not push a standard 3-pin servo plug onto pins 2 to 4.</b> It puts servo supply on the wrong wires. A 3-pin plug belongs on pins 1 to 3, brown at the board edge.</li>
+<li><b>Do not flip the 4-pin plug.</b> The headers are not keyed. Flipped, the signal wire sits on the 5.8 V pin.</li>
+<li><b>Label the green power plugs.</b> The 4-pin ones are interchangeable. Battery voltage in A OUT or B OUT goes straight to the servos.</li>
+</ul></div></section>
+
+<section class="band soft" id="board"><h2>Where each servo plugs in</h2>
+<p>Choose a joint to see its header and its signal pin. The board is drawn to scale from the top, with the green power plugs on the left.</p>
+<div id="pick" role="group" aria-label="Joint"></div>
+<p id="path" aria-live="polite"></p>
+<figure><div class="scroll"><svg id="map" viewBox="-2 -13 184 127" role="img" aria-label="Top view of the carrier board. Servo headers 0 to 5 run left to right along the top edge, headers 6 to 11 run top to bottom along the right edge."></svg></div>
+<figcaption>Pin colours: brown GND, red servo supply, orange signal, blue wiper. The orange line joins the two ends of the signal; it is not the real track. The spare channels 5 and 11 stay empty.</figcaption></figure>
+</section>
+
+<section class="band" id="plug"><h2>Servo plug: four wires, same order on all ten</h2>
+<div class="two"><div>
+<table><thead><tr><th>Pin</th><th>Servo wire</th><th>Function</th></tr></thead><tbody>
+<tr><td><b>1</b> (edge)</td><td><i class="w" style="background:var(--gnd)"></i>Brown</td><td>GND</td></tr>
+<tr><td><b>2</b></td><td><i class="w" style="background:var(--vs)"></i>Red</td><td>Servo supply, 5.8 V</td></tr>
+<tr><td><b>3</b></td><td><i class="w" style="background:var(--sig)"></i>Orange</td><td>PWM signal</td></tr>
+<tr><td><b>4</b> (inside)</td><td><i class="w" style="background:var(--wip)"></i>Added wire</td><td>Wiper: the real joint angle</td></tr>
+</tbody></table>
+<h3>If you use the JST XH cables from the cart</h3>
+<ul><li>Their colours will probably not match the servo. Follow pin numbers, not colours.</li>
+<li>Test each cable with a multimeter. In some female-to-female cables pin 1 comes out at pin 4.</li>
+<li>They fit the headers but are not keyed, so paint a mark on the pin 1 side.</li>
+<li>The servo end needs a splice or its own XH header. The cart has only one header.</li></ul>
+</div><div>
+<h3 style="margin-top:0">Adding the wiper wire</h3>
+<ol><li>Open the servo and find the potentiometer. It has three terminals; the wiper is normally the middle one.</li>
+<li>Solder a thin wire to the wiper terminal. <b>Leave the existing wire in place</b>, because the servo needs it too.</li>
+<li>Fix the wire so that it cannot pull on the joint or touch the gears.</li>
+<li>Check it before closing: servo on 5 V, measure from the wire to GND. The one servo measured so far, an MG996R, gave 1.29 V at 60°, 1.75 V at 90° and 2.22 V at 120°.</li></ol>
+<p>Without this wire the main firmware refuses to move. Wire all ten.</p>
+</div></div></section>
+
+<section class="band soft" id="channels"><h2>Channel list</h2>
+<p>Left and right mean the robot's own left and right. Label both ends of every cable with the channel number. Ticks are remembered in this browser.</p>
+<table class="stack"><thead><tr><th>Header</th><th>Joint</th><th>Supply</th><th>Signal from</th><th>Wiper to</th><th>Connected</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+
+<section class="band" id="pca"><h2>PCA9685: 17 jumper wires</h2>
+<p>The PCA9685 module makes the servo signals. It does not plug into the board, so join it with male-to-female jumpers: the male end goes in the board socket, the female end on the module. Of the 17, 5 are control, 10 are servo signals and 2 are for the spare channels.</p>
+<div class="two"><div><h3>Control: J_PCA_CTRL</h3>
+<table><thead><tr><th>Socket pin</th><th>Module pin</th></tr></thead><tbody>
+<tr><td><b>1</b> (top)</td><td>GND</td></tr><tr><td><b>2</b></td><td>OE</td></tr><tr><td><b>3</b></td><td>SCL</td></tr><tr><td><b>4</b></td><td>SDA</td></tr><tr><td><b>5</b></td><td>VCC (3.3 V)</td></tr><tr><td><b>6</b> (bottom)</td><td>Leave empty</td></tr></tbody></table>
+<ul style="margin-top:16px"><li>Leave the module's own V+ screw terminal empty. Servo power comes from the carrier board.</li><li>If the module has a pull-down resistor on OE, remove it. Otherwise the servos can twitch at power-up.</li></ul>
+</div><div><h3>Signals: J_PCA_A and J_PCA_B run in opposite directions</h3>
+<table><thead><tr><th>Position</th><th>J_PCA_A</th><th>J_PCA_B</th></tr></thead><tbody>
+<tr><td>Top</td><td>CH5 (pin 6)</td><td>CH6 (pin 1)</td></tr><tr><td>2nd</td><td>CH4 (pin 5)</td><td>CH7 (pin 2)</td></tr><tr><td>3rd</td><td>CH3 (pin 4)</td><td>CH8 (pin 3)</td></tr><tr><td>4th</td><td>CH2 (pin 3)</td><td>CH9 (pin 4)</td></tr><tr><td>5th</td><td>CH1 (pin 2)</td><td>CH10 (pin 5)</td></tr><tr><td>Bottom</td><td><b>CH0 (pin 1)</b></td><td>CH11 (pin 6)</td></tr></tbody></table>
+<p style="margin-top:16px">On the module, use only the <b>PWM</b> pin of each output. Leave its V+ and GND pins empty. Module output number = channel number = header number.</p>
+</div></div></section>
+
+<section class="band soft" id="power"><h2>Servo power: two supplies, one per side</h2>
+<div class="two"><div>
+<table><thead><tr><th>Buck</th><th>Input plug</th><th>Output plug</th><th>Feeds</th></tr></thead><tbody>
+<tr><td><b>A</b></td><td>A IN</td><td>A OUT</td><td>J_SRV0 to 5, left</td></tr><tr><td><b>B</b></td><td>B IN</td><td>B OUT</td><td>J_SRV6 to 11, right</td></tr></tbody></table>
+<p style="margin-top:16px">On all 4-pin power plugs, pins 1 and 2 are plus, pins 3 and 4 are GND. Wire <b>both</b> pins of each pair: one pin is rated 10 A.</p></div>
+<ul style="margin:0"><li>Set both bucks to <b>5.8 V</b> on the bench <b>before</b> connecting them to the board.</li>
+<li>USB powers only the ESP32. The servos need the battery or a bench supply.</li>
+<li>One side can peak at about 7 A (simulated moves) or 8 to 12 A (board guide). Both are estimates. The bucks are rated 8 A and the bare board tracks carry about 6 A. Lay copper wire in solder along the bare servo tracks before the robot carries its own weight.</li></ul></div></section>
+
+<section class="band" id="check"><h2>Check it, then test one servo at a time</h2>
+<div class="two"><div><h3 style="margin-top:0">Power off, servos and buck plugs out</h3>
+<table class="stack"><thead><tr><th>Measure</th><th>Expect</th></tr></thead><tbody>
+<tr><td>Header pin 1 to GND</td><td>0 Ω</td></tr>
+<tr><td>J_SRV0 to 5, pin 2 to A OUT plus</td><td>0 Ω</td></tr>
+<tr><td>J_SRV6 to 11, pin 2 to B OUT plus</td><td>0 Ω</td></tr>
+<tr><td>Header pin 2 to GND</td><td>No short</td></tr>
+<tr><td>Header pin 3 to its J_PCA pin</td><td>About 220 Ω</td></tr>
+<tr><td>Header pin 4 to GND</td><td>About 122 kΩ</td></tr></tbody></table>
+<p style="margin-top:12px">The last two values come from the resistors in the schematic. Then connect the bucks, power the board with the servos still unplugged, and check for 5.8 V between pins 1 and 2 of every header.</p></div>
+<div><h3 style="margin-top:0">Power on, servo by servo</h3><ol>
+<li>Hold the robot on a stand, feet off the ground, horns off. Keep the power switch in reach.</li>
+<li>Flash <code>humanoid_board_test</code> (it is in <code>Handoff/Humanoid_Handoff.zip</code>). Open the Serial Monitor at 115200 with line ending "Newline". Clear every FAIL.</li>
+<li>Power off. Plug in one servo, starting with J_SRV4, the left elbow. Power on.</li>
+<li>Type <code>t4</code>. The servo moves about 13° each way and the test checks that the same channel's wiper follows.</li>
+<li>On PASS, power off, add the next servo and test its number. Order: 4, 10, 3, 9, 2, 8, 1, 7, 0, 6. This goes from the light arms to the hips.</li>
+<li>Type <code>x</code> to switch all outputs off at any time.</li></ol>
+<p>Next, fit the horns and set the zeros with <code>Humanoid-Kicker-Sim/firmware/humanoid_servo_zero/README.md</code>. Do its hip step first: as built, the legs hit the hip servos about 20° forward in the CAD.</p>
+<p><b>Ankle direction is not settled.</b> <code>config.h</code> has left +1, right −1; the newer zeroing tool has the opposite. Use the result of the Wiggle test. This is a software setting, so do not swap wires.</p></div></div></section>
+
+<section class="band soft" id="faults"><h2>If a servo does not work</h2>
+<table class="stack"><thead><tr><th>What you see</th><th>Check</th></tr></thead><tbody>
+<tr><td>No servo moves</td><td>5.8 V at pin 2, the OE jumper (J_PCA_CTRL pin 2), and a battery reading of 9.9 V or more</td></tr>
+<tr><td>Only one side works</td><td>The buck and the OUT plug of the dead side</td></tr>
+<tr><td>One servo does not move</td><td>Its plug direction, its PWM jumper, then the signal vias below</td></tr>
+<tr><td>Another joint moves</td><td>Swapped jumpers. First suspect J_PCA_A, which starts at the bottom</td></tr>
+<tr><td>Test says another channel's wiper moved</td><td>Two servo plugs or two PWM jumpers are swapped</td></tr>
+<tr><td>Wiper below 250 or above 3100 mV</td><td>The 4th wire, pin 4 and servo power. About 1664 mV is normal at the centre</td></tr>
+<tr><td>Servos twitch at power-up</td><td>A pull-down resistor on the module's OE pin</td></tr>
+<tr><td>Board resets when servos move</td><td>Supply dip: solder on the servo rails, the buck limit, the fuse holder</td></tr></tbody></table>
+<h3>Vias to resolder for one dead channel (v3 board only)</h3>
+<p>Each via is a hand-soldered wire that needs solder on both sides. The numbers refer to the map in <code>v3_bench_debug_sheet.pdf</code>, in the handoff zip.</p>
+<table class="stack"><thead><tr><th>Channel</th><th>Signal vias</th><th>Wiper vias</th><th>Wiper filter GND</th></tr></thead><tbody id="vias"></tbody></table>
+</section>
+
+<footer class="band"><p>Sources: <code>Humanoid_vB_BuckModules_v3.kicad_pcb</code> (released version), <code>docs/ELECTRONICS.md</code>, <code>Handoff/HANDOFF.md</code>, <code>config.h</code>, the board test sketch and the v3 debug sheet. Written 24 December 2026. If <code>JOINT_CH</code> in <code>config.h</code> changes, update this guide. The v2 board has the same connections but different vias.</p></footer>
+
+<script>{
+const J=['Hip left','Knee left','Ankle left','Shoulder left','Elbow left','Spare','Hip right','Knee right','Ankle right','Shoulder right','Elbow right','Spare'];
+const V=[['V5, V47','V9, V18',''],['V19, V38','','V21'],['V25, V40','','V26'],['V35, V43','V32, V34','V39'],['V51, V52','','V57'],['V56, V60','V20, V27','V65'],['V69, V78','V71, V82',''],['none','V76, V79','V95'],['none','','V73'],['V70, V100','','V97'],['V64, V102','V81, V86','V98'],['V66, V103','V77, V87','V99']];
+const C=['var(--gnd)','var(--vs)','var(--sig)','var(--wip)'],$=i=>document.getElementById(i),P=2.54;
+const pin=(c,p)=>c<6?[50+12*c,8.5+P*p]:[147.5-P*p,18+15*(c-6)];          // header pin p=0..3, mm
+const pca=c=>c<6?[97,48.7-P*c]:[113,32+P*(c-6)];                          // PCA socket pin, mm
+const t=(x,y,s,z=3,a='start',f='#fff')=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" fill="${f}">${s}</text>`;
+const box=(x,y,w,h,f,s='none')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".8" fill="${f}" stroke="${s}" stroke-width=".35"/>`;
+const sq=(x,y,f)=>`<rect x="${x-.95}" y="${y-.95}" width="1.9" height="1.9" fill="${f}" stroke="#fff" stroke-width=".25"/>`;
+const plug=(x,y,w,h,s)=>box(x,y,w,h,'#5cb85f')+t(x+w/2,y+h/2+1,s,2.9,'middle','#08210f');
+let sel=0,done={};try{done=JSON.parse(localStorage.getItem('servo-wired'))||{}}catch(e){}
+
+function draw(){
+ let s=box(0,0,152,112,'var(--pcb)');
+ s+=plug(0,8.2,12,22.4,'BAT')+plug(0,31.6,12,22.4,'A IN')+plug(0,55,12,22.4,'A OUT')+plug(0,78.4,12,22.4,'B IN')+plug(13.6,100,22.6,12,'B OUT')+plug(37.4,100,12.4,12,'5V IN')+plug(51,100,12.4,12,'5V OUT');
+ s+=box(56,40,28.3,52,'var(--pcb2)','#7fa796')+t(70,65,'ESP32',4,'middle')+t(70,90,'USB',2.8,'middle');
+ s+=box(95.6,74.5,2.8,21,'#0c1f18')+t(100,86,'ADXL345',2.8);
+ s+=box(95.6,34.6,2.8,15.5,'#0c1f18')+box(111.6,30.6,2.8,15.5,'#0c1f18')+box(95.6,51.6,2.8,15.5,'#0c1f18');
+ s+=t(97,33.2,'J_PCA_A',2.8,'middle')+t(113,29.2,'J_PCA_B',2.8,'middle')+t(97,70.4,'J_PCA_CTRL',2.8,'middle');
+ ['GND','OE','SCL','SDA','VCC','empty'].forEach((n,i)=>s+=sq(97,53+P*i,i==5?'#0c1f18':'#cfd8d3')+t(99.4,53.9+P*i,n,2.4));
+ for(let c=0;c<12;c++){const[x,y]=pin(c,0),on=c==sel,top=c<6,[a,b]=pca(c),f=on?'var(--sig)':'var(--ink)',[n,side]=J[c].split(' ');
+  s+=top?box(x-1.9,y-1.9,3.8,11.4,'#0c1f18',on?'#fff':'none'):box(x-9.5,y-1.9,11.4,3.8,'#0c1f18',on?'#fff':'none');
+  for(let p=0;p<4;p++){const q=pin(c,p);s+=sq(q[0],q[1],C[p])}
+  s+=top?t(x,-8.6,'CH'+c,3.6,'middle',f)+t(x,-5.1,n,2.8,'middle',f)+(side?t(x,-2,side,2.8,'middle',f):''):t(154,y+1.1,`CH${c}  ${J[c]}`,3.4,'start',f);
+  s+=sq(a,b,on?'var(--sig)':'#cfd8d3')+t(top?a-2.6:a+2.6,b+.9,c,2.5,top?'end':'start');
+ }
+ s+=t(52.9,9.4,'pin 1',2.3)+t(147.5,14.9,'pin 1',2.3,'middle');
+ const[a,b]=pca(sel),[x,y]=pin(sel,2);
+ s+=`<line x1="${a}" y1="${b}" x2="${x}" y2="${y}" stroke="var(--sig)" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="1.9" fill="none" stroke="var(--sig)" stroke-width=".6"/><circle cx="${a}" cy="${b}" r="1.9" fill="none" stroke="var(--sig)" stroke-width=".6"/>`;
+ $('map').innerHTML=s;
+ const k=sel%6+1,A=sel<6;
+ $('path').textContent=`${J[sel]}: plug into J_SRV${sel}, ${A?'top':'right'} edge, brown wire at the edge. Signal: module output ${sel} to J_PCA_${A?'A':'B'} pin ${k}. Supply: buck ${A?'A':'B'}.`;
+ [...$('pick').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==sel));
+}
+const used=[0,1,2,3,4,6,7,8,9,10];
+$('pick').innerHTML=used.map(c=>`<button id="j${c}" data-c="${c}">${J[c]}</button>`).join('');
+$('pick').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.c;draw()}};
+$('rows').innerHTML=J.map((n,c)=>{const A=c<6,sp=n=='Spare',L=['Header','Joint','Supply','Signal from','Wiper to','Connected'];
+ return '<tr>'+[`<b>J_SRV${c}</b>`,n+(sp?' (leave empty)':''),A?'Buck A':'Buck B',`Output ${c}, J_PCA_${A?'A':'B'} pin ${c%6+1}`,`Mux ${A?'A':'B'}, Y${c%6} (GPIO${A?32:33})`,sp?'–':`<label class="ck"><input type="checkbox" id="ok${c}" aria-label="${n} connected"${done[c]?' checked':''}></label>`].map((v,i)=>`<td data-l="${L[i]}">${v}</td>`).join('')+'</tr>'}).join('');
+$('rows').onchange=e=>{done[e.target.id.slice(2)]=e.target.checked;try{localStorage.setItem('servo-wired',JSON.stringify(done))}catch(x){}};
+$('vias').innerHTML=V.map((v,c)=>`<tr><td data-l="Channel"><b>CH${c}</b> ${J[c]}</td>`+v.map((q,i)=>`<td data-l="${['Signal vias','Wiper vias','Filter GND'][i]}">${q||'not listed'}</td>`).join('')+'</tr>').join('');
+document.querySelectorAll('.stack').forEach(T=>{const h=[...T.querySelectorAll('th')].map(x=>x.textContent);T.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((d,i)=>d.dataset.l=d.dataset.l||h[i]))});
+draw();
+}</script></body></html>
